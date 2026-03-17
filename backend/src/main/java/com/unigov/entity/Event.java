@@ -2,6 +2,7 @@ package com.unigov.entity;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
 
 @Document(collection = "events")
@@ -9,89 +10,31 @@ public class Event {
     @Id
     private String id;
 
+    @NotBlank
     private String title;
 
     private String description;
 
+    private LocalDateTime date;
+
     private String location;
 
-    private LocalDateTime startTime;
-
-    private LocalDateTime endTime;
-
-    private EventType type;
-
-    public enum EventType {
-        ACADEMIC, MEETING, HOLIDAY, SOCIAL, EXAM
-    }
+    private LocalDateTime createdAt;
 
     public Event() {
+        this.createdAt = LocalDateTime.now();
     }
 
-    public Event(String title, String description, String location, LocalDateTime startTime, LocalDateTime endTime,
-            EventType type) {
-        this.title = title;
-        this.description = description;
-        this.location = location;
-        this.startTime = startTime;
-        this.endTime = endTime;
-        this.type = type;
-    }
-
-    // Getters and Setters
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public String getLocation() {
-        return location;
-    }
-
-    public void setLocation(String location) {
-        this.location = location;
-    }
-
-    public LocalDateTime getStartTime() {
-        return startTime;
-    }
-
-    public void setStartTime(LocalDateTime startTime) {
-        this.startTime = startTime;
-    }
-
-    public LocalDateTime getEndTime() {
-        return endTime;
-    }
-
-    public void setEndTime(LocalDateTime endTime) {
-        this.endTime = endTime;
-    }
-
-    public EventType getType() {
-        return type;
-    }
-
-    public void setType(EventType type) {
-        this.type = type;
-    }
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+    public LocalDateTime getDate() { return date; }
+    public void setDate(LocalDateTime date) { this.date = date; }
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

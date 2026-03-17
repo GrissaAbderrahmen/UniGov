@@ -12,10 +12,10 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${unigov.app.frontendUrl}")
+    @Value("${enigov.app.frontendUrl}")
     private String frontendUrl;
 
-    @Value("${unigov.app.fromEmail}")
+    @Value("${enigov.app.fromEmail}")
     private String fromEmail;
 
     public EmailService(JavaMailSender mailSender) {
@@ -23,19 +23,19 @@ public class EmailService {
     }
 
     public void sendVerificationEmail(String to, String fullName, String token) {
-        String subject = "UniGov — Vérifiez votre adresse email";
+        String subject = "EniGov — Vérifiez votre adresse email";
         String verifyUrl = frontendUrl + "/verify-email?token=" + token;
 
         String html = """
                 <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 32px; background: #f8fafc; border-radius: 16px;">
                     <div style="text-align: center; margin-bottom: 24px;">
-                        <h1 style="color: #1e293b; font-size: 24px; margin: 0;">🎓 UniGov</h1>
+                        <h1 style="color: #1e293b; font-size: 24px; margin: 0;">🎓 EniGov</h1>
                         <p style="color: #64748b; font-size: 14px; margin-top: 4px;">Plateforme de gouvernance étudiante</p>
                     </div>
                     <div style="background: white; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0;">
                         <h2 style="color: #1e293b; font-size: 18px; margin: 0 0 8px;">Bienvenue, %s !</h2>
                         <p style="color: #475569; font-size: 14px; line-height: 1.6;">
-                            Merci de vous être inscrit(e) sur UniGov. Pour activer votre compte, cliquez sur le bouton ci-dessous :
+                            Merci de vous être inscrit(e) sur EniGov. Pour activer votre compte, cliquez sur le bouton ci-dessous :
                         </p>
                         <div style="text-align: center; margin: 24px 0;">
                             <a href="%s" style="display: inline-block; background: #3b82f6; color: white; padding: 12px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">
@@ -53,13 +53,13 @@ public class EmailService {
     }
 
     public void sendPasswordResetEmail(String to, String fullName, String token) {
-        String subject = "UniGov — Réinitialisation du mot de passe";
+        String subject = "EniGov — Réinitialisation du mot de passe";
         String resetUrl = frontendUrl + "/reset-password?token=" + token;
 
         String html = """
                 <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 32px; background: #f8fafc; border-radius: 16px;">
                     <div style="text-align: center; margin-bottom: 24px;">
-                        <h1 style="color: #1e293b; font-size: 24px; margin: 0;">🎓 UniGov</h1>
+                        <h1 style="color: #1e293b; font-size: 24px; margin: 0;">🎓 EniGov</h1>
                         <p style="color: #64748b; font-size: 14px; margin-top: 4px;">Plateforme de gouvernance étudiante</p>
                     </div>
                     <div style="background: white; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0;">

@@ -1,10 +1,11 @@
 package com.unigov.entity;
 
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Document(collection = "complaints")
 public class Complaint {
@@ -17,129 +18,70 @@ public class Complaint {
     @NotBlank
     private String description;
 
-    @NotBlank
-    private String category;
+    private boolean isPublic = false;
 
-    private ComplaintEnums.ComplaintStatus status;
+    private ComplaintEnums.ComplaintStatus status = ComplaintEnums.ComplaintStatus.PENDING;
 
-    private ComplaintEnums.ComplaintPriority priority;
+    private String studentId;
 
-    @DBRef
-    private User student;
+    private String studentName;
 
-    private String response;
+    private String delegateResponse;
 
     private String attachmentPath;
+
+    private Set<String> upvotes = new HashSet<>();
+
+    private Set<String> downvotes = new HashSet<>();
 
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
 
     public Complaint() {
+        this.createdAt = LocalDateTime.now();
     }
 
-    public Complaint(String id, String title, String description, String category,
-            ComplaintEnums.ComplaintStatus status,
-            ComplaintEnums.ComplaintPriority priority, User student, String response, String attachmentPath,
-            LocalDateTime createdAt, LocalDateTime updatedAt) {
-        this.id = id;
-        this.title = title;
-        this.description = description;
-        this.category = category;
-        this.status = status;
-        this.priority = priority;
-        this.student = student;
-        this.response = response;
-        this.attachmentPath = attachmentPath;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-    }
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
 
-    public String getId() {
-        return id;
-    }
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
 
-    public void setId(String id) {
-        this.id = id;
-    }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
-    public String getTitle() {
-        return title;
-    }
+    public boolean isPublic() { return isPublic; }
+    public void setPublic(boolean isPublic) { this.isPublic = isPublic; }
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
+    public ComplaintEnums.ComplaintStatus getStatus() { return status; }
+    public void setStatus(ComplaintEnums.ComplaintStatus status) { this.status = status; }
 
-    public String getDescription() {
-        return description;
-    }
+    public String getStudentId() { return studentId; }
+    public void setStudentId(String studentId) { this.studentId = studentId; }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
+    public String getStudentName() { return studentName; }
+    public void setStudentName(String studentName) { this.studentName = studentName; }
 
-    public String getCategory() {
-        return category;
-    }
+    public String getDelegateResponse() { return delegateResponse; }
+    public void setDelegateResponse(String delegateResponse) { this.delegateResponse = delegateResponse; }
 
-    public void setCategory(String category) {
-        this.category = category;
-    }
+    public String getAttachmentPath() { return attachmentPath; }
+    public void setAttachmentPath(String attachmentPath) { this.attachmentPath = attachmentPath; }
 
-    public ComplaintEnums.ComplaintStatus getStatus() {
-        return status;
-    }
+    public Set<String> getUpvotes() { return upvotes; }
+    public void setUpvotes(Set<String> upvotes) { this.upvotes = upvotes; }
 
-    public void setStatus(ComplaintEnums.ComplaintStatus status) {
-        this.status = status;
-    }
+    public Set<String> getDownvotes() { return downvotes; }
+    public void setDownvotes(Set<String> downvotes) { this.downvotes = downvotes; }
 
-    public ComplaintEnums.ComplaintPriority getPriority() {
-        return priority;
-    }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
-    public void setPriority(ComplaintEnums.ComplaintPriority priority) {
-        this.priority = priority;
-    }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
-    public User getStudent() {
-        return student;
-    }
-
-    public void setStudent(User student) {
-        this.student = student;
-    }
-
-    public String getResponse() {
-        return response;
-    }
-
-    public void setResponse(String response) {
-        this.response = response;
-    }
-
-    public String getAttachmentPath() {
-        return attachmentPath;
-    }
-
-    public void setAttachmentPath(String attachmentPath) {
-        this.attachmentPath = attachmentPath;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
+    public int getVoteScore() {
+        return (upvotes != null ? upvotes.size() : 0) - (downvotes != null ? downvotes.size() : 0);
     }
 }

@@ -13,7 +13,7 @@ import java.util.List;
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
-    @Value("${unigov.app.allowedOrigins}")
+    @Value("${enigov.app.allowedOrigins}")
     private List<String> allowedOrigins;
 
     @Override

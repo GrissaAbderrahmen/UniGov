@@ -2,16 +2,14 @@ package com.unigov.service;
 
 import com.unigov.dto.ComplaintDtos.*;
 import com.unigov.entity.Complaint;
-import com.unigov.entity.ComplaintEnums.*;
+import com.unigov.entity.ComplaintEnums.ComplaintStatus;
+import com.unigov.entity.Notification.NotificationType;
 import com.unigov.entity.User;
 import com.unigov.repository.ComplaintRepository;
 import com.unigov.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,103 +17,187 @@ import java.util.stream.Collectors;
 
 @Service
 public class ComplaintService {
+
     @Autowired
     private ComplaintRepository complaintRepository;
 
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private NotificationService notificationService;
+
     @Value("${file.upload-dir:uploads}")
     private String uploadDir;
 
-    private static final Logger logger = LoggerFactory.getLogger(ComplaintService.class);
-
-    @Transactional
     public ComplaintResponse createComplaint(ComplaintRequest request, String username, String attachmentPath) {
         User student = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
         Complaint complaint = new Complaint();
         complaint.setTitle(request.getTitle());
         complaint.setDescription(request.getDescription());
-        complaint.setCategory(request.getCategory());
-        complaint.setPriority(request.getPriority() != null ? request.getPriority() : ComplaintPriority.MEDIUM);
+        complaint.setPublic(request.isPublic());
         complaint.setStatus(ComplaintStatus.PENDING);
-        complaint.setStudent(student);
+        complaint.setStudentId(student.getId());
+        complaint.setStudentName(student.getFullName());
         complaint.setAttachmentPath(attachmentPath);
 
         Complaint saved = complaintRepository.save(complaint);
-        return mapToResponse(saved);
+        return mapToResponse(saved, student.getId());
     }
 
-    @Transactional(readOnly = true)
     public List<ComplaintResponse> getMyComplaints(String username) {
         User student = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        return complaintRepository.findByStudent(student).stream()
-                .map(this::mapToResponse)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+        return complaintRepository.findByStudentIdOrderByCreatedAtDesc(student.getId()).stream()
+                .map(c -> mapToResponse(c, student.getId()))
                 .collect(Collectors.toList());
     }
 
-    @Transactional(readOnly = true)
-    public List<ComplaintResponse> getAllComplaints() {
-        return complaintRepository.findAll().stream()
-                .map(this::mapToResponse)
+    public List<ComplaintResponse> getPublicComplaints(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+        return complaintRepository.findByIsPublicTrueOrderByCreatedAtDesc().stream()
+                .map(c -> mapToResponse(c, user.getId()))
                 .collect(Collectors.toList());
     }
 
-    @Transactional
-    public ComplaintResponse updateComplaint(String id, ComplaintUpdate update) {
+    public List<ComplaintResponse> getAllComplaints(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+        return complaintRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(c -> mapToResponse(c, user.getId()))
+                .collect(Collectors.toList());
+    }
+
+    public ComplaintResponse getById(String id, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
         Complaint complaint = complaintRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Complaint not found"));
+                .orElseThrow(() -> new RuntimeException("Réclamation non trouvée"));
+        return mapToResponse(complaint, user.getId());
+    }
 
-        if (update.getStatus() != null)
+    public ComplaintResponse updateStatus(String id, ComplaintUpdate update) {
+        Complaint complaint = complaintRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Réclamation non trouvée"));
+
+        if (update.getStatus() != null) {
             complaint.setStatus(update.getStatus());
-        if (update.getResponse() != null)
-            complaint.setResponse(update.getResponse());
-        if (update.getPriority() != null)
-            complaint.setPriority(update.getPriority());
-
+        }
+        if (update.getResponse() != null) {
+            complaint.setDelegateResponse(update.getResponse());
+        }
         complaint.setUpdatedAt(LocalDateTime.now());
 
         Complaint saved = complaintRepository.save(complaint);
-        return mapToResponse(saved);
+
+        String statusLabel = switch (saved.getStatus()) {
+            case PENDING -> "en attente";
+            case IN_PROGRESS -> "en cours";
+            case RESOLVED -> "résolue";
+            case REJECTED -> "rejetée";
+        };
+        notificationService.notifyUser(
+                saved.getStudentId(),
+                NotificationType.COMPLAINT_STATUS_CHANGED,
+                "Votre réclamation \"" + saved.getTitle() + "\" est maintenant " + statusLabel,
+                saved.getId()
+        );
+
+        return mapToResponse(saved, null);
     }
 
-    @Transactional
-    public void deleteComplaint(String id) {
-        logger.info("Attempting to delete complaint with ID: {}", id);
+    public ComplaintResponse toggleUpvote(String id, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
         Complaint complaint = complaintRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Complaint not found"));
+                .orElseThrow(() -> new RuntimeException("Réclamation non trouvée"));
 
-        // Delete attachment if exists
+        if (!complaint.isPublic()) {
+            throw new RuntimeException("Impossible de voter sur une réclamation privée");
+        }
+
+        String userId = user.getId();
+        // Remove from downvotes if present
+        complaint.getDownvotes().remove(userId);
+        // Toggle upvote
+        if (complaint.getUpvotes().contains(userId)) {
+            complaint.getUpvotes().remove(userId);
+        } else {
+            complaint.getUpvotes().add(userId);
+        }
+
+        Complaint saved = complaintRepository.save(complaint);
+        return mapToResponse(saved, userId);
+    }
+
+    public ComplaintResponse toggleDownvote(String id, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+        Complaint complaint = complaintRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Réclamation non trouvée"));
+
+        if (!complaint.isPublic()) {
+            throw new RuntimeException("Impossible de voter sur une réclamation privée");
+        }
+
+        String userId = user.getId();
+        // Remove from upvotes if present
+        complaint.getUpvotes().remove(userId);
+        // Toggle downvote
+        if (complaint.getDownvotes().contains(userId)) {
+            complaint.getDownvotes().remove(userId);
+        } else {
+            complaint.getDownvotes().add(userId);
+        }
+
+        Complaint saved = complaintRepository.save(complaint);
+        return mapToResponse(saved, userId);
+    }
+
+    public void deleteComplaint(String id) {
+        Complaint complaint = complaintRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Réclamation non trouvée"));
+
         if (complaint.getAttachmentPath() != null) {
             try {
                 java.nio.file.Path rootLocation = java.nio.file.Paths.get(uploadDir).toAbsolutePath().normalize();
                 java.nio.file.Path filePath = rootLocation.resolve(complaint.getAttachmentPath()).normalize();
-                logger.info("Deleting attachment file: {}", filePath);
                 java.nio.file.Files.deleteIfExists(filePath);
             } catch (java.io.IOException e) {
-                logger.error("Failed to delete attachment: {}", e.getMessage());
+                // Log but don't fail
+            }
+        }
+        complaintRepository.delete(complaint);
+    }
+
+    private ComplaintResponse mapToResponse(Complaint complaint, String currentUserId) {
+        ComplaintResponse response = new ComplaintResponse();
+        response.setId(complaint.getId());
+        response.setTitle(complaint.getTitle());
+        response.setDescription(complaint.getDescription());
+        response.setPublic(complaint.isPublic());
+        response.setStatus(complaint.getStatus());
+        response.setStudentId(complaint.getStudentId());
+        response.setStudentName(complaint.getStudentName());
+        response.setDelegateResponse(complaint.getDelegateResponse());
+        response.setAttachmentPath(complaint.getAttachmentPath());
+        response.setUpvoteCount(complaint.getUpvotes() != null ? complaint.getUpvotes().size() : 0);
+        response.setDownvoteCount(complaint.getDownvotes() != null ? complaint.getDownvotes().size() : 0);
+        response.setVoteScore(complaint.getVoteScore());
+        response.setCreatedAt(complaint.getCreatedAt());
+        response.setUpdatedAt(complaint.getUpdatedAt());
+
+        if (currentUserId != null) {
+            if (complaint.getUpvotes() != null && complaint.getUpvotes().contains(currentUserId)) {
+                response.setUserVote("UP");
+            } else if (complaint.getDownvotes() != null && complaint.getDownvotes().contains(currentUserId)) {
+                response.setUserVote("DOWN");
             }
         }
 
-        complaintRepository.delete(complaint);
-        logger.info("Complaint with ID: {} deleted successfully", id);
-    }
-
-    private ComplaintResponse mapToResponse(Complaint complaint) {
-        return ComplaintResponse.builder()
-                .id(complaint.getId())
-                .title(complaint.getTitle())
-                .description(complaint.getDescription())
-                .category(complaint.getCategory())
-                .status(complaint.getStatus())
-                .priority(complaint.getPriority())
-                .studentName(complaint.getStudent().getFullName())
-                .response(complaint.getResponse())
-                .attachmentPath(complaint.getAttachmentPath())
-                .createdAt(complaint.getCreatedAt())
-                .build();
+        return response;
     }
 }

@@ -12,12 +12,12 @@ import org.springframework.context.annotation.Configuration;
 public class SwaggerConfig {
 
     @Bean
-    public OpenAPI unigovOpenAPI() {
+    public OpenAPI enigovOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("UniGov API Documentation")
+                        .title("EniGov API Documentation")
                         .version("2.0")
-                        .description("Documentation interactive pour l'API de la plateforme UniGov."))
+                        .description("Documentation interactive pour l'API de la plateforme EniGov."))
                 .addSecurityItem(new SecurityRequirement().addList("Bearer Authentication"))
                 .components(new Components()
                         .addSecuritySchemes("Bearer Authentication", createAPIKeyScheme()));

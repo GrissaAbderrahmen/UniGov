@@ -24,7 +24,7 @@ const LoginPage = () => {
         setResendSuccess(false);
         try {
             await login(email, password);
-            navigate('/dashboard');
+            navigate('/');
         } catch (err) {
             const data = err.response?.data;
 
@@ -61,7 +61,7 @@ const LoginPage = () => {
                         <Logo className="scale-125" textColor="text-slate-800 dark:text-slate-100" />
                     </div>
                     <h1 className="text-3xl font-bold text-slate-800 dark:text-white tracking-tight">Bienvenue</h1>
-                    <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Connectez-vous à votre espace UniGov</p>
+                    <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Connectez-vous à votre espace EniGov</p>
                 </div>
 
                 {error && (

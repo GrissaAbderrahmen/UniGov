@@ -1,12 +1,11 @@
 package com.unigov.controller;
 
-import com.unigov.entity.Decision;
-import com.unigov.repository.DecisionRepository;
+import com.unigov.dto.DecisionDtos.*;
+import com.unigov.service.DecisionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.lang.NonNull;
 
 import java.util.List;
 
@@ -15,23 +14,28 @@ import java.util.List;
 public class DecisionController {
 
     @Autowired
-    private DecisionRepository decisionRepository;
-
-    @GetMapping
-    public List<Decision> getAllDecisions() {
-        return decisionRepository.findAllByOrderByDecisionDateDesc();
-    }
+    private DecisionService decisionService;
 
     @PostMapping
     @PreAuthorize("hasRole('DELEGUE')")
-    public Decision createDecision(@NonNull @RequestBody Decision decision) {
-        return decisionRepository.save(decision);
+    public ResponseEntity<DecisionResponse> createDecision(@RequestBody DecisionRequest request) {
+        return ResponseEntity.ok(decisionService.createDecision(request));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<DecisionResponse>> getAllDecisions() {
+        return ResponseEntity.ok(decisionService.getAllDecisions());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<DecisionResponse> getDecision(@PathVariable String id) {
+        return ResponseEntity.ok(decisionService.getById(id));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('DELEGUE')")
-    public ResponseEntity<?> deleteDecision(@NonNull @PathVariable String id) {
-        decisionRepository.deleteById(id);
+    public ResponseEntity<?> deleteDecision(@PathVariable String id) {
+        decisionService.deleteDecision(id);
         return ResponseEntity.ok().build();
     }
 }

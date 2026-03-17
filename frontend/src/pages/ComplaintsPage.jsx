@@ -4,42 +4,63 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import {
     Plus,
-    Search,
-    Filter,
     Clock,
     CheckCircle2,
-    AlertCircle,
-    MoreVertical,
+    XCircle,
+    TrendingUp,
+    ThumbsUp,
+    ThumbsDown,
     MessageSquare,
-    AlertTriangle,
     Trash2,
-    Check
+    Send,
+    Globe,
+    Lock,
+    Loader2,
+    Paperclip
 } from 'lucide-react';
 
+const statusConfig = {
+    PENDING: { label: 'En attente', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400', icon: Clock },
+    IN_PROGRESS: { label: 'En cours', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400', icon: TrendingUp },
+    RESOLVED: { label: 'Résolue', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400', icon: CheckCircle2 },
+    REJECTED: { label: 'Rejetée', color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400', icon: XCircle }
+};
+
 const ComplaintsPage = () => {
-    const [complaints, setComplaints] = useState([]);
-    const [showForm, setShowForm] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [formData, setFormData] = useState({
-        title: '',
-        category: 'Examens',
-        description: '',
-        priority: 'MEDIUM'
-    });
-    const [file, setFile] = useState(null);
     const { user } = useAuth();
+    const isDelegue = user?.role === 'ROLE_DELEGUE';
+
+    const [complaints, setComplaints] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [activeTab, setActiveTab] = useState(isDelegue ? 'all' : 'my');
+    const [showForm, setShowForm] = useState(false);
+    const [formData, setFormData] = useState({ title: '', description: '', isPublic: false });
+    const [file, setFile] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [respondingTo, setRespondingTo] = useState(null);
+    const [responseText, setResponseText] = useState('');
+    const [responseStatus, setResponseStatus] = useState('');
+    const [statusFilter, setStatusFilter] = useState('ALL');
 
     useEffect(() => {
         fetchComplaints();
-    }, []);
+    }, [activeTab]);
 
     const fetchComplaints = async () => {
+        setLoading(true);
         try {
-            const endpoint = user.role === 'ROLE_ETUDIANT' ? '/complaints/my' : '/complaints';
+            let endpoint;
+            if (isDelegue) {
+                endpoint = '/complaints';
+            } else if (activeTab === 'my') {
+                endpoint = '/complaints/my';
+            } else {
+                endpoint = '/complaints/public';
+            }
             const response = await api.get(endpoint);
             setComplaints(response.data);
-        } catch (err) {
-            console.error('Failed to fetch complaints', err);
+        } catch {
+            setComplaints([]);
         } finally {
             setLoading(false);
         }
@@ -47,130 +68,119 @@ const ComplaintsPage = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setSubmitting(true);
         try {
             const data = new FormData();
             data.append('title', formData.title);
             data.append('description', formData.description);
-            data.append('category', formData.category);
-            data.append('priority', formData.priority);
-
-            if (file) {
-                data.append('file', file);
-            }
+            data.append('isPublic', formData.isPublic);
+            if (file) data.append('file', file);
 
             await api.post('/complaints', data);
-
             setShowForm(false);
-            setFormData({ title: '', category: 'Examens', description: '', priority: 'MEDIUM' });
+            setFormData({ title: '', description: '', isPublic: false });
             setFile(null);
             fetchComplaints();
         } catch (err) {
-            console.error('Submission error:', err.response || err);
-            const status = err.response?.status;
-            const message = err.response?.data?.message || err.message;
-            alert(`Échec de la soumission: ${status ? 'Erreur ' + status : ''} ${message}`);
+            alert(err.response?.data?.message || 'Erreur lors de la soumission');
+        } finally {
+            setSubmitting(false);
         }
     };
 
-    const getPriorityColor = (p) => {
-        switch (p) {
-            case 'URGENT': return 'bg-red-100 text-red-600';
-            case 'HIGH': return 'bg-orange-100 text-orange-600';
-            case 'MEDIUM': return 'bg-blue-100 text-blue-600';
-            default: return 'bg-slate-100 text-slate-600';
+    const handleVote = async (id, type) => {
+        try {
+            const res = await api.post(`/complaints/${id}/${type}`);
+            setComplaints(prev => prev.map(c => c.id === id ? res.data : c));
+        } catch {
+            // silently handle
         }
     };
 
-    const getPriorityLabel = (p) => {
-        switch (p) {
-            case 'URGENT': return 'Urgente';
-            case 'HIGH': return 'Haute';
-            case 'MEDIUM': return 'Moyenne';
-            case 'LOW': return 'Basse';
-            default: return p;
-        }
-    };
-
-    const getStatusLabel = (s) => {
-        switch (s) {
-            case 'RESOLVED': return 'Résolue';
-            case 'IN_PROGRESS': return 'En cours';
-            case 'PENDING': return 'En attente';
-            default: return s;
-        }
-    };
-
-    const getStatusIcon = (s) => {
-        switch (s) {
-            case 'RESOLVED': return <CheckCircle2 className="text-green-500" size={18} />;
-            case 'IN_PROGRESS': return <Clock className="text-orange-500" size={18} />;
-            default: return <AlertCircle className="text-slate-400" size={18} />;
+    const handleRespond = async (id) => {
+        try {
+            await api.put(`/complaints/${id}/status`, {
+                status: responseStatus || null,
+                response: responseText || null
+            });
+            setRespondingTo(null);
+            setResponseText('');
+            setResponseStatus('');
+            fetchComplaints();
+        } catch (err) {
+            alert(err.response?.data?.message || 'Erreur');
         }
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette réclamation ?')) return;
+        if (!window.confirm('Supprimer cette réclamation ?')) return;
         try {
             await api.delete(`/complaints/${id}`);
             fetchComplaints();
         } catch (err) {
-            console.error('Failed to delete complaint:', err.response || err);
-            const status = err.response?.status;
-            const message = err.response?.data?.message || err.message;
-            alert(`Échec de la suppression: ${status ? 'Erreur ' + status : ''} ${message}`);
+            alert(err.response?.data?.message || 'Erreur');
         }
     };
 
-    const handleResolve = async (id) => {
-        try {
-            await api.put(`/complaints/${id}`, { status: 'RESOLVED' });
-            fetchComplaints();
-        } catch (err) {
-            console.error('Failed to resolve complaint:', err.response || err);
-            const status = err.response?.status;
-            const message = err.response?.data?.message || err.message;
-            alert(`Échec de la mise à jour: ${status ? 'Erreur ' + status : ''} ${message}`);
-        }
-    };
+    const filtered = statusFilter === 'ALL'
+        ? complaints
+        : complaints.filter(c => c.status === statusFilter);
 
     return (
-        <DashboardLayout title="Gestion des Réclamations">
-            <div className="flex flex-col gap-6">
-                {/* Actions Bar */}
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 flex-1 max-w-lg">
-                        <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                            <input type="text" placeholder="Rechercher une réclamation..." className="input pl-10 bg-white" />
+        <DashboardLayout title="Réclamations">
+            <div className="max-w-4xl mx-auto space-y-6">
+                {/* Top bar */}
+                <div className="flex items-center justify-between flex-wrap gap-4">
+                    {/* Tabs */}
+                    {!isDelegue ? (
+                        <div className="flex bg-slate-100 dark:bg-slate-800 rounded-xl p-1">
+                            <button
+                                onClick={() => setActiveTab('my')}
+                                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'my' ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm' : 'text-slate-500'}`}
+                            >
+                                Mes Réclamations
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('public')}
+                                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'public' ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm' : 'text-slate-500'}`}
+                            >
+                                Publiques
+                            </button>
                         </div>
-                        <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-600 font-medium hover:bg-slate-50 transition-colors">
-                            <Filter size={18} />
-                            <span>Filtrer</span>
-                        </button>
-                    </div>
+                    ) : (
+                        <div className="flex items-center gap-2">
+                            <select
+                                value={statusFilter}
+                                onChange={(e) => setStatusFilter(e.target.value)}
+                                className="input !w-auto !py-2 text-sm"
+                            >
+                                <option value="ALL">Tous les statuts</option>
+                                <option value="PENDING">En attente</option>
+                                <option value="IN_PROGRESS">En cours</option>
+                                <option value="RESOLVED">Résolues</option>
+                                <option value="REJECTED">Rejetées</option>
+                            </select>
+                        </div>
+                    )}
 
-                    {user?.role === 'ROLE_ETUDIANT' && (
-                        <button
-                            onClick={() => setShowForm(true)}
-                            className="btn-primary flex items-center gap-2"
-                        >
-                            <Plus size={18} />
-                            <span>Nouvelle Réclamation</span>
+                    {!isDelegue && (
+                        <button onClick={() => setShowForm(true)} className="btn-primary flex items-center gap-2 text-sm">
+                            <Plus size={16} /> Nouvelle Réclamation
                         </button>
                     )}
                 </div>
 
-                {/* Form Modal */}
+                {/* New Complaint Modal */}
                 {showForm && (
                     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in duration-200">
-                            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                                <h3 className="text-xl font-bold text-slate-800 dark:text-white">Soumettre une Réclamation</h3>
-                                <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+                        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg animate-in fade-in zoom-in duration-200">
+                            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                                <h3 className="text-lg font-bold text-slate-800 dark:text-white">Nouvelle Réclamation</h3>
+                                <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
                             </div>
-                            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                                <div className="space-y-1">
-                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Objet / Titre</label>
+                            <form onSubmit={handleSubmit} className="p-5 space-y-4">
+                                <div>
+                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-1 block">Titre</label>
                                     <input
                                         className="input"
                                         value={formData.title}
@@ -179,160 +189,227 @@ const ComplaintsPage = () => {
                                         required
                                     />
                                 </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-1">
-                                        <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Catégorie</label>
-                                        <select
-                                            className="input"
-                                            value={formData.category}
-                                            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                                        >
-                                            <option value="Examens">Examens</option>
-                                            <option value="Absences">Absences</option>
-                                            <option value="Infrastructure">Infrastructure</option>
-                                            <option value="Discipline">Discipline</option>
-                                            <option value="Others">Autres</option>
-                                        </select>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Niveau de Priorité</label>
-                                        <select
-                                            className="input"
-                                            value={formData.priority}
-                                            onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                                        >
-                                            <option value="LOW">Basse</option>
-                                            <option value="MEDIUM">Moyenne</option>
-                                            <option value="HIGH">Haute</option>
-                                            <option value="URGENT">Urgente</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Description Détaillée</label>
+                                <div>
+                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-1 block">Description</label>
                                     <textarea
                                         className="input min-h-[120px]"
                                         value={formData.description}
                                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                        placeholder="Fournissez autant de détails que possible..."
+                                        placeholder="Donnez tous les détails..."
                                         required
-                                    ></textarea>
+                                    />
                                 </div>
 
-                                <div className="space-y-1">
-                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Pièce Jointe (Optionnel - PDF, Image)</label>
-                                    <div className="relative">
-                                        <input
-                                            type="file"
-                                            onChange={(e) => setFile(e.target.files[0])}
-                                            className="hidden"
-                                            id="file-upload"
-                                            accept="image/*,application/pdf"
-                                        />
-                                        <label
-                                            htmlFor="file-upload"
-                                            className="flex items-center justify-center gap-2 w-full p-4 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                                        >
-                                            <Plus size={20} className="text-slate-400" />
-                                            <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                                                {file ? file.name : 'Cliquez pour sélectionner un fichier'}
-                                            </span>
-                                        </label>
-                                    </div>
+                                {/* Public/Private toggle */}
+                                <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
+                                    <button
+                                        type="button"
+                                        onClick={() => setFormData({ ...formData, isPublic: false })}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg font-semibold text-sm transition-all ${!formData.isPublic ? 'bg-white dark:bg-slate-700 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}
+                                    >
+                                        <Lock size={16} /> Privée
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setFormData({ ...formData, isPublic: true })}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg font-semibold text-sm transition-all ${formData.isPublic ? 'bg-white dark:bg-slate-700 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}
+                                    >
+                                        <Globe size={16} /> Publique
+                                    </button>
+                                </div>
+                                <p className="text-xs text-slate-400 -mt-2">
+                                    {formData.isPublic
+                                        ? 'Visible par tous les étudiants. Ils pourront voter pour ou contre.'
+                                        : 'Visible uniquement par vous et le délégué.'
+                                    }
+                                </p>
+
+                                {/* File */}
+                                <div>
+                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-1 block">Pièce jointe (optionnel)</label>
+                                    <label className="flex items-center justify-center gap-2 w-full p-3 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm">
+                                        <Paperclip size={16} className="text-slate-400" />
+                                        <span className="text-slate-500">{file ? file.name : 'Cliquez pour joindre un fichier'}</span>
+                                        <input type="file" onChange={(e) => setFile(e.target.files[0])} className="hidden" accept="image/*,application/pdf" />
+                                    </label>
                                 </div>
 
-                                <div className="flex justify-end gap-3 mt-6">
-                                    <button type="button" onClick={() => setShowForm(false)} className="px-6 py-2 text-slate-600 font-medium hover:bg-slate-50 rounded-lg">Annuler</button>
-                                    <button type="submit" className="btn-primary px-8">Soumettre</button>
+                                <div className="flex justify-end gap-3 pt-2">
+                                    <button type="button" onClick={() => setShowForm(false)} className="px-5 py-2 text-slate-600 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg">
+                                        Annuler
+                                    </button>
+                                    <button type="submit" disabled={submitting} className="btn-primary px-6 flex items-center gap-2">
+                                        {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                                        Soumettre
+                                    </button>
                                 </div>
                             </form>
                         </div>
                     </div>
                 )}
 
-                {/* Content */}
-                <div className="space-y-4">
-                    {loading ? (
-                        <div className="py-20 flex justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600"></div></div>
-                    ) : complaints.length === 0 ? (
-                        <div className="card p-20 text-center border-dashed border-slate-200 dark:border-slate-800">
-                            <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <MessageSquare size={32} />
-                            </div>
-                            <p className="text-slate-400 dark:text-slate-500 font-medium">Aucune réclamation trouvée pour le moment.</p>
-                        </div>
-                    ) : (
-                        complaints.map((complaint) => (
-                            <div key={complaint.id} className="card hover:shadow-md transition-all group">
-                                <div className="flex items-start justify-between">
-                                    <div className="space-y-1">
-                                        <div className="flex items-center gap-3">
-                                            <h4 className="font-bold text-slate-800 dark:text-slate-100">{complaint.title}</h4>
-                                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${getPriorityColor(complaint.priority)}`}>
-                                                {getPriorityLabel(complaint.priority)}
-                                            </span>
-                                        </div>
-                                        <p className="text-slate-500 dark:text-slate-400 text-sm line-clamp-1">{complaint.description}</p>
-                                        <div className="flex items-center gap-4 text-xs font-medium text-slate-400">
-                                            <span className="flex items-center gap-1.5 dark:text-slate-500">
-                                                {getStatusIcon(complaint.status)}
-                                                {getStatusLabel(complaint.status)}
-                                            </span>
-                                            <span>•</span>
-                                            <span className="dark:text-slate-500">{complaint.category}</span>
-                                            <span>•</span>
-                                            <span className="dark:text-slate-500">{new Date(complaint.createdAt).toLocaleDateString()}</span>
-                                            {complaint.attachmentPath && (
-                                                <>
-                                                    <span>•</span>
-                                                    <a
-                                                        href={`${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:8081'}/uploads/${complaint.attachmentPath}`}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-primary-600 font-bold hover:underline"
+                {/* Complaints List */}
+                {loading ? (
+                    <div className="py-20 flex justify-center">
+                        <Loader2 className="animate-spin text-primary-500" size={32} />
+                    </div>
+                ) : filtered.length === 0 ? (
+                    <div className="card p-16 text-center border-dashed">
+                        <MessageSquare size={40} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+                        <p className="text-slate-400 font-medium">Aucune réclamation trouvée.</p>
+                    </div>
+                ) : (
+                    <div className="space-y-4">
+                        {filtered.map((complaint) => {
+                            const status = statusConfig[complaint.status] || statusConfig.PENDING;
+                            const StatusIcon = status.icon;
+                            const isOwner = complaint.studentId === user?.id;
+
+                            return (
+                                <div key={complaint.id} className="card !p-0 overflow-hidden">
+                                    <div className="p-5">
+                                        <div className="flex items-start justify-between gap-4">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                                    <h4 className="font-bold text-slate-800 dark:text-white">{complaint.title}</h4>
+                                                    <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold ${status.color}`}>
+                                                        <StatusIcon size={12} className="inline mr-1" />
+                                                        {status.label}
+                                                    </span>
+                                                    {complaint.public ? (
+                                                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400">
+                                                            <Globe size={10} className="inline mr-0.5" /> Publique
+                                                        </span>
+                                                    ) : (
+                                                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                                                            <Lock size={10} className="inline mr-0.5" /> Privée
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2">{complaint.description}</p>
+                                                <div className="flex items-center gap-3 mt-2 text-xs text-slate-400">
+                                                    <span>{complaint.studentName}</span>
+                                                    <span>&middot;</span>
+                                                    <span>{complaint.createdAt ? new Date(complaint.createdAt).toLocaleDateString('fr-FR') : ''}</span>
+                                                    {complaint.attachmentPath && (
+                                                        <>
+                                                            <span>&middot;</span>
+                                                            <a
+                                                                href={`${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:8081'}/uploads/${complaint.attachmentPath}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-primary-600 font-bold hover:underline flex items-center gap-1"
+                                                            >
+                                                                <Paperclip size={12} /> Pièce jointe
+                                                            </a>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* Vote buttons (public complaints only, not for delegate) */}
+                                            {complaint.public && !isDelegue && (
+                                                <div className="flex flex-col items-center gap-1 shrink-0">
+                                                    <button
+                                                        onClick={() => handleVote(complaint.id, 'upvote')}
+                                                        className={`p-1.5 rounded-lg transition-colors ${complaint.userVote === 'UP' ? 'bg-green-100 text-green-600 dark:bg-green-900/30' : 'text-slate-400 hover:bg-green-50 hover:text-green-600'}`}
                                                     >
-                                                        Voir pièce jointe
-                                                    </a>
-                                                </>
+                                                        <ThumbsUp size={18} />
+                                                    </button>
+                                                    <span className={`text-sm font-bold ${complaint.voteScore > 0 ? 'text-green-600' : complaint.voteScore < 0 ? 'text-red-500' : 'text-slate-400'}`}>
+                                                        {complaint.voteScore}
+                                                    </span>
+                                                    <button
+                                                        onClick={() => handleVote(complaint.id, 'downvote')}
+                                                        className={`p-1.5 rounded-lg transition-colors ${complaint.userVote === 'DOWN' ? 'bg-red-100 text-red-600 dark:bg-red-900/30' : 'text-slate-400 hover:bg-red-50 hover:text-red-600'}`}
+                                                    >
+                                                        <ThumbsDown size={18} />
+                                                    </button>
+                                                </div>
                                             )}
-                                            {user.role !== 'ROLE_ETUDIANT' && (
+
+                                            {/* Vote score display for delegate */}
+                                            {complaint.public && isDelegue && (
+                                                <div className="flex flex-col items-center shrink-0">
+                                                    <span className={`text-lg font-bold ${complaint.voteScore > 0 ? 'text-green-600' : complaint.voteScore < 0 ? 'text-red-500' : 'text-slate-400'}`}>
+                                                        {complaint.voteScore > 0 ? '+' : ''}{complaint.voteScore}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-400">votes</span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Delegate response display */}
+                                        {complaint.delegateResponse && (
+                                            <div className="mt-3 p-3 bg-primary-50 dark:bg-primary-900/10 rounded-xl border border-primary-100 dark:border-primary-800/20">
+                                                <p className="text-xs font-bold text-primary-600 dark:text-primary-400 mb-1">Réponse du délégué</p>
+                                                <p className="text-sm text-slate-700 dark:text-slate-300">{complaint.delegateResponse}</p>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Delegate actions */}
+                                    {isDelegue && (
+                                        <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                                            {respondingTo === complaint.id ? (
+                                                <div className="flex-1 space-y-2">
+                                                    <div className="flex gap-2">
+                                                        <select
+                                                            value={responseStatus}
+                                                            onChange={(e) => setResponseStatus(e.target.value)}
+                                                            className="input !w-auto !py-1.5 text-sm"
+                                                        >
+                                                            <option value="">Statut...</option>
+                                                            <option value="IN_PROGRESS">En cours</option>
+                                                            <option value="RESOLVED">Résolue</option>
+                                                            <option value="REJECTED">Rejetée</option>
+                                                        </select>
+                                                        <input
+                                                            value={responseText}
+                                                            onChange={(e) => setResponseText(e.target.value)}
+                                                            placeholder="Votre réponse..."
+                                                            className="input flex-1 !py-1.5 text-sm"
+                                                        />
+                                                        <button
+                                                            onClick={() => handleRespond(complaint.id)}
+                                                            className="btn-primary !py-1.5 !px-4 text-sm"
+                                                        >
+                                                            <Send size={14} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => { setRespondingTo(null); setResponseText(''); setResponseStatus(''); }}
+                                                            className="px-3 py-1.5 text-slate-400 hover:text-slate-600 text-sm"
+                                                        >
+                                                            &times;
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ) : (
                                                 <>
-                                                    <span>•</span>
-                                                    <span className="text-primary-600 dark:text-primary-400 font-bold">Par {complaint.studentName}</span>
+                                                    <button
+                                                        onClick={() => { setRespondingTo(complaint.id); setResponseStatus(''); setResponseText(''); }}
+                                                        className="text-sm font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+                                                    >
+                                                        Répondre
+                                                    </button>
+                                                    <span className="text-slate-300 dark:text-slate-600">|</span>
+                                                    <button
+                                                        onClick={() => handleDelete(complaint.id)}
+                                                        className="text-sm font-semibold text-red-500 hover:underline flex items-center gap-1"
+                                                    >
+                                                        <Trash2 size={14} /> Supprimer
+                                                    </button>
                                                 </>
                                             )}
                                         </div>
-                                    </div>
-                                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        {user.role !== 'ROLE_ETUDIANT' && complaint.status !== 'RESOLVED' && (
-                                            <button
-                                                onClick={() => handleResolve(complaint.id)}
-                                                className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                                                title="Marquer comme résolue"
-                                            >
-                                                <Check size={18} />
-                                            </button>
-                                        )}
-                                        {user.role !== 'ROLE_ETUDIANT' && (
-                                            <button
-                                                onClick={() => handleDelete(complaint.id)}
-                                                className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                                title="Supprimer"
-                                            >
-                                                <Trash2 size={18} />
-                                            </button>
-                                        )}
-                                        <button className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg">
-                                            <MoreVertical size={20} />
-                                        </button>
-                                    </div>
+                                    )}
                                 </div>
-                            </div>
-                        ))
-                    )}
-                </div>
-            </div >
-        </DashboardLayout >
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </DashboardLayout>
     );
 };
 

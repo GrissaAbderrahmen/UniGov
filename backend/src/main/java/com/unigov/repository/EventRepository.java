@@ -9,5 +9,6 @@ import java.util.List;
 
 @Repository
 public interface EventRepository extends MongoRepository<Event, String> {
-    List<Event> findByStartTimeAfterOrderByStartTimeAsc(LocalDateTime time);
+    List<Event> findAllByOrderByDateAsc();
+    List<Event> findByDateAfterOrderByDateAsc(LocalDateTime date);
 }

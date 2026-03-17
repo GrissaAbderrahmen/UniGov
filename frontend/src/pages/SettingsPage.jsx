@@ -13,7 +13,6 @@ import {
     Camera,
     Save,
     CheckCircle2,
-    Settings,
     Loader2,
     AlertCircle,
     Eye,
@@ -42,9 +41,6 @@ const SettingsPage = () => {
     const [passwordError, setPasswordError] = useState('');
     const [passwordSuccess, setPasswordSuccess] = useState(false);
 
-    // Seeding
-    const [isSeeding, setIsSeeding] = useState(false);
-
     // Password strength
     const getPasswordStrength = (pwd) => {
         let score = 0;
@@ -58,20 +54,6 @@ const SettingsPage = () => {
     const strength = getPasswordStrength(newPassword);
     const strengthLabels = ['', 'Faible', 'Moyen', 'Bon', 'Excellent'];
     const strengthColors = ['', 'bg-red-500', 'bg-orange-500', 'bg-blue-500', 'bg-green-500'];
-
-    const handleSeed = async () => {
-        if (!window.confirm("Cela va générer les données de démonstration manquantes. Continuer ?")) return;
-        setIsSeeding(true);
-        try {
-            await api.post('/auth/seed-all');
-            alert("Données générées avec succès !");
-            window.location.reload();
-        } catch {
-            alert("Erreur lors du seeding");
-        } finally {
-            setIsSeeding(false);
-        }
-    };
 
     const handleProfileSave = async (e) => {
         e.preventDefault();
@@ -152,9 +134,8 @@ const SettingsPage = () => {
     const tabs = [
         { id: 'profile', label: 'Profil', icon: User },
         { id: 'appearance', label: 'Apparence', icon: Palette },
-        { id: 'security', label: 'Sécurité', icon: Shield },
-        (user?.role === 'ROLE_DELEGUE') && { id: 'maintenance', label: 'Maintenance', icon: Settings }
-    ].filter(Boolean);
+        { id: 'security', label: 'Sécurité', icon: Shield }
+    ];
 
     return (
         <DashboardLayout title="Paramètres">
@@ -217,7 +198,7 @@ const SettingsPage = () => {
                                     </div>
                                     <div>
                                         <h3 className="text-xl font-bold text-slate-800 dark:text-white">{user?.fullName}</h3>
-                                        <p className="text-slate-500 font-medium">{user?.role === 'ROLE_DELEGUE' ? 'Délégué' : user?.role === 'ROLE_ADMINISTRATION' ? 'Administration' : 'Étudiant'}</p>
+                                        <p className="text-slate-500 font-medium">{user?.role === 'ROLE_DELEGUE' ? 'Délégué' : 'Étudiant'}</p>
                                         <p className="text-sm text-slate-400 mt-0.5">{user?.email}</p>
                                     </div>
                                 </div>
@@ -405,31 +386,6 @@ const SettingsPage = () => {
                                         </button>
                                     </div>
                                 </form>
-                            </div>
-                        )}
-
-                        {activeTab === 'maintenance' && (
-                            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
-                                <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-4">Outils de Maintenance</h3>
-                                <div className="p-6 rounded-2xl border-2 border-dashed border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-4">
-                                    <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-900/10 flex items-center justify-center text-amber-600">
-                                        <Save size={32} />
-                                    </div>
-                                    <div>
-                                        <h4 className="font-bold text-slate-800 dark:text-white">Générer les données de démo</h4>
-                                        <p className="text-sm text-slate-500 max-w-sm">
-                                            Si la plateforme semble vide, utilisez ce bouton pour peupler la base de données avec des exemples.
-                                        </p>
-                                    </div>
-                                    <button
-                                        onClick={handleSeed}
-                                        disabled={isSeeding}
-                                        className="btn-primary px-10 flex items-center gap-3"
-                                    >
-                                        {isSeeding ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div> : <CheckCircle2 size={18} />}
-                                        <span>Générer les données maintenant</span>
-                                    </button>
-                                </div>
                             </div>
                         )}
 

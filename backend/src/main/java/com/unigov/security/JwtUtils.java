@@ -15,10 +15,10 @@ import java.util.Date;
 public class JwtUtils {
     private static final Logger logger = LoggerFactory.getLogger(JwtUtils.class);
 
-    @Value("${unigov.app.jwtSecret}")
+    @Value("${enigov.app.jwtSecret}")
     private String jwtSecret;
 
-    @Value("${unigov.app.jwtExpirationMs}")
+    @Value("${enigov.app.jwtExpirationMs}")
     private int jwtExpirationMs;
 
     public String generateJwtToken(Authentication authentication) {

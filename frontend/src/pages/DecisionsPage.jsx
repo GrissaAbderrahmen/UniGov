@@ -4,150 +4,295 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import {
     Gavel,
-    Search,
-    Filter,
+    Plus,
     Calendar,
-    ExternalLink,
-    CheckCircle2,
-    FileText,
-    Trash2
+    Trash2,
+    Send,
+    Loader2,
+    X,
+    MessageSquare,
+    BarChart3,
+    ExternalLink
 } from 'lucide-react';
 
 const DecisionsPage = () => {
+    const { user } = useAuth();
+    const isDelegue = user?.role === 'ROLE_DELEGUE';
+
     const [decisions, setDecisions] = useState([]);
     const [loading, setLoading] = useState(true);
-    const { user } = useAuth();
+    const [showForm, setShowForm] = useState(false);
+    const [title, setTitle] = useState('');
+    const [content, setContent] = useState('');
+    const [sourceType, setSourceType] = useState('COMPLAINT');
+    const [sourceId, setSourceId] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [expandedId, setExpandedId] = useState(null);
+
+    // Sources for the delegate picker
+    const [complaints, setComplaints] = useState([]);
+    const [polls, setPolls] = useState([]);
+    const [loadingSources, setLoadingSources] = useState(false);
 
     useEffect(() => {
         fetchDecisions();
     }, []);
 
     const fetchDecisions = async () => {
+        setLoading(true);
         try {
-            const res = await api.getAllDecisions();
+            const res = await api.get('/decisions');
             setDecisions(res.data);
-        } catch (err) {
-            console.error('Failed to fetch decisions:', err);
+        } catch {
+            setDecisions([]);
         } finally {
             setLoading(false);
         }
     };
 
-    const handleDelete = async (id) => {
-        if (!window.confirm('Voulez-vous vraiment supprimer cette décision officielle ?')) return;
+    const openForm = async () => {
+        setShowForm(true);
+        setLoadingSources(true);
         try {
-            await api.deleteDecision(id);
+            const [cRes, pRes] = await Promise.allSettled([
+                api.get('/complaints'),
+                api.get('/polls')
+            ]);
+            setComplaints(cRes.status === 'fulfilled' ? cRes.value.data : []);
+            setPolls(pRes.status === 'fulfilled' ? pRes.value.data : []);
+        } catch {
+            // Silent
+        } finally {
+            setLoadingSources(false);
+        }
+    };
+
+    const handleCreate = async (e) => {
+        e.preventDefault();
+        if (!title.trim() || !content.trim()) return;
+        setSubmitting(true);
+        try {
+            await api.post('/decisions', {
+                title,
+                content,
+                sourceType: sourceId ? sourceType : null,
+                sourceId: sourceId || null
+            });
+            setShowForm(false);
+            setTitle('');
+            setContent('');
+            setSourceType('COMPLAINT');
+            setSourceId('');
             fetchDecisions();
         } catch (err) {
-            console.error('Delete failed:', err);
-            alert('Échec de la suppression.');
+            alert(err.response?.data?.message || 'Erreur lors de la création');
+        } finally {
+            setSubmitting(false);
         }
     };
 
-    const getCategoryStyles = (cat) => {
-        switch (cat) {
-            case 'Académique': return 'bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20';
-            case 'Discipline': return 'bg-red-50 text-red-600 border-red-100 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20';
-            case 'Infrastructure': return 'bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20';
-            default: return 'bg-slate-50 text-slate-600 border-slate-100 dark:bg-slate-500/10 dark:text-slate-400 dark:border-slate-500/20';
+    const handleDelete = async (id) => {
+        if (!window.confirm('Supprimer cette décision ?')) return;
+        try {
+            await api.delete(`/decisions/${id}`);
+            fetchDecisions();
+        } catch (err) {
+            alert(err.response?.data?.message || 'Erreur');
         }
     };
+
+    const sourceLabel = (type) => type === 'COMPLAINT' ? 'Réclamation' : 'Sondage';
+    const sourceIcon = (type) => type === 'COMPLAINT' ? MessageSquare : BarChart3;
+    const sourceRoute = (type, id) => type === 'COMPLAINT' ? `/complaints` : `/polls`;
 
     return (
-        <DashboardLayout title="Suivi des Décisions Officielles">
-            <div className="flex flex-col gap-8 max-w-6xl mx-auto">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <p className="text-slate-500 dark:text-slate-400 font-medium">
-                        Consultez les dernières décisions administratives et académiques de l'ENICarthage.
-                    </p>
-                    <div className="flex items-center gap-3">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                            <input
-                                type="text"
-                                placeholder="Rechercher une décision..."
-                                className="input pl-10 bg-white dark:bg-[#1a1c2e] min-w-[300px]"
-                            />
-                        </div>
-                        <button className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-[#1a1c2e] border border-slate-200 dark:border-slate-800 rounded-xl text-slate-600 dark:text-slate-400 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">
-                            <Filter size={18} />
-                            <span>Filtrer</span>
-                        </button>
+        <DashboardLayout title="Décisions">
+            <div className="max-w-4xl mx-auto space-y-6">
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-xl font-bold text-slate-800 dark:text-white">Décisions</h1>
+                        <p className="text-sm text-slate-500">Les décisions prises suite aux réclamations et sondages</p>
                     </div>
+                    {isDelegue && (
+                        <button onClick={openForm} className="btn-primary flex items-center gap-2 text-sm">
+                            <Plus size={16} /> Nouvelle Décision
+                        </button>
+                    )}
                 </div>
 
-                <div className="grid gap-6">
-                    {loading ? (
-                        <div className="py-20 flex justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600"></div></div>
-                    ) : decisions.length === 0 ? (
-                        <div className="card p-20 text-center border-dashed border-slate-200 dark:border-slate-800">
-                            <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Gavel size={32} />
+                {/* Creation Modal */}
+                {showForm && (
+                    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
+                            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
+                                <h3 className="text-lg font-bold text-slate-800 dark:text-white">Nouvelle Décision</h3>
+                                <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600">
+                                    <X size={20} />
+                                </button>
                             </div>
-                            <p className="text-slate-400 dark:text-slate-500 font-medium font-black uppercase text-xs tracking-widest">Aucune décision officielle</p>
-                        </div>
-                    ) : (
-                        decisions.map((decision) => (
-                            <div key={decision.id} className="group bg-white dark:bg-[#1a1c2e] rounded-[2rem] p-8 border border-slate-100 dark:border-slate-800 hover:shadow-2xl hover:shadow-primary-500/5 transition-all relative overflow-hidden">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/5 blur-3xl -mr-16 -mt-16 rounded-full group-hover:bg-primary-500/10 transition-colors" />
+                            <form onSubmit={handleCreate} className="p-5 space-y-4">
+                                <div>
+                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-1 block">Titre</label>
+                                    <input
+                                        className="input"
+                                        value={title}
+                                        onChange={(e) => setTitle(e.target.value)}
+                                        placeholder="ex: Amélioration du réseau WiFi — Bâtiment B"
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-1 block">Contenu</label>
+                                    <textarea
+                                        className="input min-h-[120px]"
+                                        value={content}
+                                        onChange={(e) => setContent(e.target.value)}
+                                        placeholder="Détaillez la décision prise..."
+                                        required
+                                    />
+                                </div>
 
-                                <div className="flex flex-col md:flex-row gap-8 relative items-start">
-                                    <div className="shrink-0 w-20 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-800/50 rounded-2xl py-4 border border-slate-100 dark:border-slate-700/50">
-                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                                            {new Date(decision.decisionDate).toLocaleDateString('fr-FR', { month: 'short' })}
-                                        </span>
-                                        <span className="text-2xl font-black text-slate-800 dark:text-white leading-none">
-                                            {new Date(decision.decisionDate).getDate()}
-                                        </span>
-                                        <span className="text-[10px] font-black text-slate-400 mt-1">
-                                            {new Date(decision.decisionDate).getFullYear()}
-                                        </span>
+                                {/* Source linking */}
+                                <div>
+                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 block">Lier à une source (optionnel)</label>
+                                    <div className="flex gap-2 mb-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => { setSourceType('COMPLAINT'); setSourceId(''); }}
+                                            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${sourceType === 'COMPLAINT' ? 'bg-white dark:bg-slate-700 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400 bg-slate-50 dark:bg-slate-800/50'}`}
+                                        >
+                                            <MessageSquare size={14} /> Réclamation
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setSourceType('POLL'); setSourceId(''); }}
+                                            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${sourceType === 'POLL' ? 'bg-white dark:bg-slate-700 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400 bg-slate-50 dark:bg-slate-800/50'}`}
+                                        >
+                                            <BarChart3 size={14} /> Sondage
+                                        </button>
                                     </div>
-
-                                    <div className="flex-1 space-y-4">
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border transition-colors ${getCategoryStyles(decision.category)}`}>
-                                                {decision.category || 'Général'}
-                                            </span>
-                                            <span className="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-50 text-emerald-600 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 flex items-center gap-1.5">
-                                                <CheckCircle2 size={12} />
-                                                Officiel
-                                            </span>
+                                    {loadingSources ? (
+                                        <div className="flex justify-center py-4">
+                                            <Loader2 size={20} className="animate-spin text-slate-400" />
                                         </div>
+                                    ) : (
+                                        <select
+                                            value={sourceId}
+                                            onChange={(e) => setSourceId(e.target.value)}
+                                            className="input text-sm"
+                                        >
+                                            <option value="">— Aucune source —</option>
+                                            {sourceType === 'COMPLAINT'
+                                                ? complaints.map(c => (
+                                                    <option key={c.id} value={c.id}>{c.title}</option>
+                                                ))
+                                                : polls.map(p => (
+                                                    <option key={p.id} value={p.id}>{p.question}</option>
+                                                ))
+                                            }
+                                        </select>
+                                    )}
+                                </div>
 
-                                        <h3 className="text-xl md:text-2xl font-black text-slate-800 dark:text-white group-hover:text-primary-600 transition-colors leading-tight">
-                                            {decision.title}
-                                        </h3>
+                                <div className="flex justify-end gap-3 pt-2">
+                                    <button type="button" onClick={() => setShowForm(false)} className="px-5 py-2 text-slate-600 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg">
+                                        Annuler
+                                    </button>
+                                    <button type="submit" disabled={submitting} className="btn-primary px-6 flex items-center gap-2">
+                                        {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                                        Publier
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
 
-                                        <p className="text-slate-500 dark:text-slate-400 font-medium leading-relaxed max-w-4xl">
-                                            {decision.content}
-                                        </p>
+                {/* Decisions List */}
+                {loading ? (
+                    <div className="py-20 flex justify-center">
+                        <Loader2 className="animate-spin text-primary-500" size={32} />
+                    </div>
+                ) : decisions.length === 0 ? (
+                    <div className="card p-16 text-center border-dashed">
+                        <Gavel size={40} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+                        <p className="text-slate-400 font-medium">Aucune décision pour le moment.</p>
+                    </div>
+                ) : (
+                    <div className="space-y-4">
+                        {decisions.map((decision) => {
+                            const SourceIcon = decision.sourceType ? sourceIcon(decision.sourceType) : null;
 
-                                        <div className="flex items-center gap-6 pt-4 border-t border-slate-50 dark:border-slate-800/50">
-                                            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-tight">
-                                                <Calendar size={14} className="text-primary-500" />
-                                                Publié le {new Date(decision.decisionDate).toLocaleDateString()}
+                            return (
+                                <div key={decision.id} className="card !p-0 overflow-hidden">
+                                    <div className="p-5">
+                                        <div className="flex items-start justify-between gap-4">
+                                            <div className="flex items-start gap-3 flex-1 min-w-0">
+                                                <div className="p-2 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 rounded-lg shrink-0 mt-0.5">
+                                                    <Gavel size={20} />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <h3
+                                                        className="font-bold text-slate-800 dark:text-white cursor-pointer hover:text-primary-600 transition-colors"
+                                                        onClick={() => setExpandedId(expandedId === decision.id ? null : decision.id)}
+                                                    >
+                                                        {decision.title}
+                                                    </h3>
+                                                    <div className="flex items-center gap-3 mt-1 text-xs text-slate-400 flex-wrap">
+                                                        <span className="flex items-center gap-1">
+                                                            <Calendar size={12} />
+                                                            {decision.createdAt ? new Date(decision.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
+                                                        </span>
+                                                        {decision.sourceType && (
+                                                            <>
+                                                                <span>&middot;</span>
+                                                                <a
+                                                                    href={sourceRoute(decision.sourceType, decision.sourceId)}
+                                                                    className="flex items-center gap-1 text-primary-600 dark:text-primary-400 font-bold hover:underline"
+                                                                >
+                                                                    {SourceIcon && <SourceIcon size={12} />}
+                                                                    {sourceLabel(decision.sourceType)}
+                                                                    {decision.sourceTitle && `: ${decision.sourceTitle}`}
+                                                                    <ExternalLink size={10} />
+                                                                </a>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <button className="flex items-center gap-2 text-xs font-black text-primary-600 hover:text-primary-700 transition-colors uppercase tracking-widest">
-                                                <FileText size={14} />
-                                                Voir le document
-                                                <ExternalLink size={14} className="opacity-50" />
-                                            </button>
-                                            {user.role === 'ROLE_DELEGUE' && (
+
+                                            {isDelegue && (
                                                 <button
                                                     onClick={() => handleDelete(decision.id)}
-                                                    className="ml-auto p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-all"
+                                                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors shrink-0"
+                                                    title="Supprimer"
                                                 >
-                                                    <Trash2 size={20} />
+                                                    <Trash2 size={16} />
                                                 </button>
                                             )}
                                         </div>
+
+                                        {/* Content */}
+                                        <div className={`mt-3 pl-11 ${expandedId === decision.id ? '' : 'line-clamp-3'}`}>
+                                            <p className="text-sm text-slate-600 dark:text-slate-400 whitespace-pre-line">
+                                                {decision.content}
+                                            </p>
+                                        </div>
+                                        {decision.content && decision.content.length > 200 && (
+                                            <button
+                                                onClick={() => setExpandedId(expandedId === decision.id ? null : decision.id)}
+                                                className="mt-1 pl-11 text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+                                            >
+                                                {expandedId === decision.id ? 'Voir moins' : 'Voir plus'}
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
-                            </div>
-                        ))
-                    )}
-                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </DashboardLayout>
     );

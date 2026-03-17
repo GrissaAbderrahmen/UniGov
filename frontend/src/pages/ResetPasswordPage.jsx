@@ -141,7 +141,7 @@ const ResetPasswordPage = () => {
                                             strength === 3 ? 'text-blue-500' : 'text-green-500'
                                     }`}>
                                     {strengthLabels[strength]}
-                                    {strength < 3 && ' — min. 8 chars, 1 majuscule, 1 chiffre'}
+                                    {strength < 3 && ' — min. 8 caractères, 1 majuscule, 1 chiffre'}
                                 </p>
                             </div>
                         )}

@@ -2,16 +2,16 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
     Home,
+    LayoutDashboard,
     Megaphone,
     BarChart2,
     Gavel,
     Scale,
-    ListOrdered,
     ClipboardList,
-    MessageSquare,
     Settings,
     LogOut,
-    Mail
+    Mail,
+    CalendarDays
 } from 'lucide-react';
 import Logo from './Logo';
 import { useAuth } from '../context/AuthContext';
@@ -19,12 +19,13 @@ import { useAuth } from '../context/AuthContext';
 const Sidebar = () => {
     const { user, logout } = useAuth();
     const location = useLocation();
+    const isDelegue = user?.role === 'ROLE_DELEGUE';
 
-    const menuGroups = [
+    const studentMenuGroups = [
         {
-            title: 'GÉNERAL',
+            title: 'GÉNÉRAL',
             items: [
-                { icon: Home, label: 'Accueil', path: '/dashboard' }
+                { icon: Home, label: 'Accueil', path: '/' }
             ]
         },
         {
@@ -44,26 +45,71 @@ const Sidebar = () => {
         {
             title: 'INSTITUTIONNEL',
             items: [
-                { icon: Scale, label: 'Règlement interne', path: '/regulations' },
-                { icon: ListOrdered, label: 'Procédures', path: '/procedures' },
-                { icon: ClipboardList, label: 'Suivi des décisions', path: '/decisions' },
-                { icon: ClipboardList, label: 'Enquêtes', path: '/surveys' }
+                { icon: ClipboardList, label: 'Décisions', path: '/decisions' },
+                { icon: Scale, label: 'Règlements', path: '/regulations' },
+                { icon: CalendarDays, label: 'Événements', path: '/events' }
             ]
         },
         {
             title: 'OUTILS',
             items: [
-                (user?.role === 'ROLE_DELEGUE') && { icon: BarChart2, label: 'Tableau de bord', path: '/admin-stats' },
                 { icon: Settings, label: 'Paramètres', path: '/settings' }
-            ].filter(Boolean)
+            ]
         }
     ];
+
+    const delegueMenuGroups = [
+        {
+            title: 'GÉNÉRAL',
+            items: [
+                { icon: LayoutDashboard, label: 'Tableau de bord', path: '/' }
+            ]
+        },
+        {
+            title: 'GESTION',
+            items: [
+                { icon: Gavel, label: 'Réclamations', path: '/complaints' },
+                { icon: Megaphone, label: 'Annonces', path: '/announcements' },
+                { icon: BarChart2, label: 'Sondages', path: '/polls' },
+                { icon: ClipboardList, label: 'Décisions', path: '/decisions' }
+            ]
+        },
+        {
+            title: 'COMMUNICATION',
+            items: [
+                { icon: Mail, label: 'Messagerie', path: '/messaging' }
+            ]
+        },
+        {
+            title: 'INSTITUTIONNEL',
+            items: [
+                { icon: Scale, label: 'Règlements', path: '/regulations' },
+                { icon: CalendarDays, label: 'Événements', path: '/events' }
+            ]
+        },
+        {
+            title: 'OUTILS',
+            items: [
+                { icon: Settings, label: 'Paramètres', path: '/settings' }
+            ]
+        }
+    ];
+
+    const menuGroups = isDelegue ? delegueMenuGroups : studentMenuGroups;
 
     return (
         <aside className="w-72 bg-white dark:bg-[#1a1c2e] border-r border-slate-100 dark:border-slate-800 flex flex-col h-screen sticky top-0 transition-colors duration-300">
             <div className="p-8">
                 <Logo textColor="text-slate-800 dark:text-slate-100" />
             </div>
+
+            {isDelegue && (
+                <div className="mx-4 mb-4 px-4 py-2 bg-primary-50 dark:bg-primary-900/20 rounded-xl border border-primary-100 dark:border-primary-800/30">
+                    <p className="text-[10px] font-black text-primary-600 dark:text-primary-400 uppercase tracking-wider text-center">
+                        Espace Délégué
+                    </p>
+                </div>
+            )}
 
             <nav className="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar">
                 {menuGroups.map((group, idx) => (
@@ -107,22 +153,8 @@ const Sidebar = () => {
                         © 2026 EniGov Platform
                     </p>
                     <p className="text-[9px] font-medium text-slate-400 dark:text-slate-500 text-center mt-1">
-                        Développé par <span className="text-primary-500 font-bold">Fahem Mouhib</span>
-                    </p>
-                    <p className="text-[8px] text-slate-300 dark:text-slate-600 text-center mt-0.5">
                         École Nationale d'Ingénieurs de Carthage
                     </p>
-                </div>
-
-                <div className="flex justify-center pt-2 transition-all duration-300">
-                    <img
-                        src="/enicarthage_logo.jpg"
-                        alt="ENICarthage"
-                        className="h-10 w-auto object-contain"
-                        onError={(e) => {
-                            e.target.src = "https://upload.wikimedia.org/wikipedia/fr/b/b1/Logo_ENICarthage.png";
-                        }}
-                    />
                 </div>
             </div>
         </aside>

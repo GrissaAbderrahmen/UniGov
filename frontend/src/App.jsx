@@ -5,17 +5,16 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import StudentHomePage from './pages/StudentHomePage';
+import DelegateDashboard from './pages/DelegateDashboard';
 import ComplaintsPage from './pages/ComplaintsPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import PollsPage from './pages/PollsPage';
 import RegulationsPage from './pages/RegulationsPage';
-import ProceduresPage from './pages/ProceduresPage';
 import MessagingPage from './pages/MessagingPage';
 import SettingsPage from './pages/SettingsPage';
-import HomePage from './pages/HomePage';
 import DecisionsPage from './pages/DecisionsPage';
-import SurveysPage from './pages/SurveysPage';
-import AdminDashboard from './pages/AdminDashboard';
+import EventsPage from './pages/EventsPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -26,10 +25,11 @@ const ProtectedRoute = ({ children }) => {
     if (!user) return <Navigate to="/login" />;
     return children;
 };
+
 const RoleProtectedRoute = ({ children, allowedRoles }) => {
     const { user } = useAuth();
     if (!user) return <Navigate to="/login" />;
-    if (!allowedRoles.includes(user.role)) return <Navigate to="/dashboard" />;
+    if (!allowedRoles.includes(user.role)) return <Navigate to="/" />;
     return children;
 };
 
@@ -44,21 +44,32 @@ const PageTransition = ({ children }) => (
     </motion.div>
 );
 
+const HomePage = () => {
+    const { user } = useAuth();
+    if (user?.role === 'ROLE_DELEGUE') return <DelegateDashboard />;
+    return <StudentHomePage />;
+};
+
 const AnimatedRoutes = () => {
     const location = useLocation();
     return (
         <AnimatePresence mode="wait">
             <Routes location={location} key={location.pathname}>
+                {/* Public routes */}
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/verify-email" element={<VerifyEmailPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
-                <Route path="/dashboard" element={
+
+                {/* Home — role-based */}
+                <Route path="/" element={
                     <ProtectedRoute>
                         <PageTransition><HomePage /></PageTransition>
                     </ProtectedRoute>
                 } />
+
+                {/* Protected routes */}
                 <Route path="/complaints" element={
                     <ProtectedRoute>
                         <PageTransition><ComplaintsPage /></PageTransition>
@@ -79,11 +90,6 @@ const AnimatedRoutes = () => {
                         <PageTransition><RegulationsPage /></PageTransition>
                     </ProtectedRoute>
                 } />
-                <Route path="/procedures" element={
-                    <ProtectedRoute>
-                        <PageTransition><ProceduresPage /></PageTransition>
-                    </ProtectedRoute>
-                } />
                 <Route path="/messaging" element={
                     <ProtectedRoute>
                         <PageTransition><MessagingPage /></PageTransition>
@@ -99,18 +105,14 @@ const AnimatedRoutes = () => {
                         <PageTransition><DecisionsPage /></PageTransition>
                     </ProtectedRoute>
                 } />
-                <Route path="/surveys" element={
+                <Route path="/events" element={
                     <ProtectedRoute>
-                        <PageTransition><SurveysPage /></PageTransition>
+                        <PageTransition><EventsPage /></PageTransition>
                     </ProtectedRoute>
                 } />
-                <Route path="/admin-stats" element={
-                    <RoleProtectedRoute allowedRoles={['ROLE_DELEGUE', 'ROLE_ADMINISTRATION']}>
-                        <PageTransition><AdminDashboard /></PageTransition>
-                    </RoleProtectedRoute>
-                } />
-                <Route path="/" element={<Navigate to="/dashboard" />} />
-                <Route path="*" element={<Navigate to="/dashboard" />} />
+
+                {/* Catch-all */}
+                <Route path="*" element={<Navigate to="/" />} />
             </Routes>
         </AnimatePresence>
     );

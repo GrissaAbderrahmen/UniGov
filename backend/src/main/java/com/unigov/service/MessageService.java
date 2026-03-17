@@ -2,154 +2,158 @@ package com.unigov.service;
 
 import com.unigov.dto.MessageDtos.*;
 import com.unigov.entity.Message;
+import com.unigov.entity.Notification.NotificationType;
 import com.unigov.entity.Role;
 import com.unigov.entity.User;
 import com.unigov.repository.MessageRepository;
 import com.unigov.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class MessageService {
 
-        @Autowired
-        private MessageRepository messageRepository;
+    @Autowired
+    private MessageRepository messageRepository;
 
-        @Autowired
-        private UserRepository userRepository;
+    @Autowired
+    private UserRepository userRepository;
 
-        @Transactional
-        public MessageResponse sendMessage(MessageRequest request, String senderUsername) {
-                User sender = userRepository.findByUsername(senderUsername)
-                                .orElseThrow(() -> new RuntimeException("Sender not found"));
-                User recipient = userRepository.findById(request.getRecipientId())
-                                .orElseThrow(() -> new RuntimeException("Recipient not found"));
+    @Autowired
+    private NotificationService notificationService;
 
-                // Business Rule: Students can only message Delegates or Admins
-                if (sender.getRole() == Role.ROLE_ETUDIANT && recipient.getRole() == Role.ROLE_ETUDIANT) {
-                        throw new RuntimeException("Students cannot message each other privately.");
-                }
+    public MessageResponse sendMessage(MessageRequest request, String senderUsername) {
+        User sender = userRepository.findByUsername(senderUsername)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+        User recipient = userRepository.findById(request.getRecipientId())
+                .orElseThrow(() -> new RuntimeException("Destinataire non trouvé"));
 
-                Message message = new Message(sender, recipient, request.getContent());
-                Message saved = messageRepository.save(message);
-
-                return mapToResponse(saved);
+        // Enforce: students can only message delegate
+        if (sender.getRole() == Role.ROLE_ETUDIANT && recipient.getRole() == Role.ROLE_ETUDIANT) {
+            throw new RuntimeException("Les étudiants ne peuvent envoyer des messages qu'au délégué");
         }
 
-        @Transactional(readOnly = true)
-        public List<MessageResponse> getConversation(String otherUserId, String currentUsername) {
-                User currentUser = userRepository.findByUsername(currentUsername)
-                                .orElseThrow(() -> new RuntimeException("User not found"));
-                User otherUser = userRepository.findById(otherUserId)
-                                .orElseThrow(() -> new RuntimeException("Other user not found"));
+        Message message = new Message();
+        message.setSenderId(sender.getId());
+        message.setSenderName(sender.getFullName());
+        message.setRecipientId(recipient.getId());
+        message.setRecipientName(recipient.getFullName());
+        message.setContent(request.getContent());
 
-                List<Message> messages = messageRepository.findConversation(currentUser, otherUser);
+        Message saved = messageRepository.save(message);
 
-                // Mark as read
-                messages.stream()
-                                .filter(m -> m.getRecipient().equals(currentUser) && !m.isRead())
-                                .forEach(m -> m.setRead(true));
-                messageRepository.saveAll(messages);
+        notificationService.notifyUser(
+                recipient.getId(),
+                NotificationType.NEW_MESSAGE,
+                "Nouveau message de " + sender.getFullName(),
+                saved.getId()
+        );
 
-                return messages.stream().map(this::mapToResponse).collect(Collectors.toList());
+        return mapToResponse(saved);
+    }
+
+    public List<MessageResponse> getConversation(String otherUserId, String currentUsername) {
+        User currentUser = userRepository.findByUsername(currentUsername)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+
+        List<Message> messages = messageRepository.findConversation(currentUser.getId(), otherUserId);
+
+        // Mark unread messages as read
+        List<Message> unread = messages.stream()
+                .filter(m -> m.getRecipientId().equals(currentUser.getId()) && !m.isRead())
+                .collect(Collectors.toList());
+        if (!unread.isEmpty()) {
+            unread.forEach(m -> m.setRead(true));
+            messageRepository.saveAll(unread);
         }
 
-        @Transactional(readOnly = true)
-        public List<ConversationResponse> getConversations(String currentUsername) {
-                User currentUser = userRepository.findByUsername(currentUsername)
-                                .orElseThrow(() -> new RuntimeException("User not found"));
+        // Sort by timestamp ascending for chat display
+        messages.sort(Comparator.comparing(Message::getTimestamp));
 
-                List<Message> userMessages = messageRepository.findAll().stream()
-                                .filter(m -> m.getSender().getId().equals(currentUser.getId()) ||
-                                                m.getRecipient().getId().equals(currentUser.getId()))
-                                .collect(Collectors.toList());
+        return messages.stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
 
-                List<User> participants = userMessages.stream()
-                                .map(m -> m.getSender().getId().equals(currentUser.getId()) ? m.getRecipient()
-                                                : m.getSender())
-                                .distinct()
-                                .collect(Collectors.toList());
+    public List<ConversationResponse> getConversations(String currentUsername) {
+        User currentUser = userRepository.findByUsername(currentUsername)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
-                return participants.stream()
-                                .map(otherUser -> {
-                                        List<Message> conv = messageRepository.findConversation(currentUser, otherUser);
-                                        if (conv.isEmpty())
-                                                return null;
+        String userId = currentUser.getId();
 
-                                        Message lastMsg = conv.get(conv.size() - 1);
-                                        long unreadCount = messageRepository.countByRecipientAndSenderAndIsReadFalse(
-                                                        currentUser,
-                                                        otherUser);
+        // Get all messages involving current user
+        List<Message> userMessages = messageRepository
+                .findBySenderIdOrRecipientIdOrderByTimestampDesc(userId, userId);
 
-                                        return ConversationResponse.builder()
-                                                        .otherUserId(otherUser.getId())
-                                                        .otherUserName(
-                                                                        otherUser.getFullName() != null
-                                                                                        ? otherUser.getFullName()
-                                                                                        : otherUser.getUsername())
-                                                        .lastMessage(lastMsg.getContent())
-                                                        .lastTimestamp(lastMsg.getTimestamp())
-                                                        .unreadCount(unreadCount)
-                                                        .build();
-                                })
-                                .filter(java.util.Objects::nonNull)
-                                .sorted(Comparator.comparing(ConversationResponse::getLastTimestamp).reversed())
-                                .collect(Collectors.toList());
+        // Group by other participant
+        Map<String, List<Message>> grouped = new LinkedHashMap<>();
+        for (Message m : userMessages) {
+            String otherId = m.getSenderId().equals(userId) ? m.getRecipientId() : m.getSenderId();
+            grouped.computeIfAbsent(otherId, k -> new ArrayList<>()).add(m);
         }
 
-        @Transactional(readOnly = true)
-        public List<ContactResponse> getAvailableContacts(String currentUsername) {
-                System.out.println("DEBUG: Fetching contacts for user: " + currentUsername);
-                User currentUser = userRepository.findByUsername(currentUsername)
-                                .orElseThrow(() -> new RuntimeException("User not found"));
-                System.out.println("DEBUG: Current user role: " + currentUser.getRole());
+        // Build conversation responses
+        List<ConversationResponse> conversations = new ArrayList<>();
+        for (Map.Entry<String, List<Message>> entry : grouped.entrySet()) {
+            String otherId = entry.getKey();
+            List<Message> msgs = entry.getValue();
+            Message lastMsg = msgs.get(0); // already sorted desc
 
-                List<User> allUsers = userRepository.findAll();
-                System.out.println("DEBUG: Total users in DB: " + allUsers.size());
-                for (User u : allUsers) {
-                        System.out.println("DEBUG: Found user: " + u.getUsername() + ", Role: " + u.getRole());
-                }
+            String otherName = lastMsg.getSenderId().equals(userId)
+                    ? lastMsg.getRecipientName()
+                    : lastMsg.getSenderName();
 
-                List<User> users;
-                if (currentUser.getRole() == Role.ROLE_ETUDIANT) {
-                        users = allUsers.stream()
-                                        .filter(u -> u.getRole() == Role.ROLE_DELEGUE || u.getRole() == Role.ROLE_ADMINISTRATION)
-                                        .collect(Collectors.toList());
-                } else {
-                        users = allUsers.stream()
-                                        .filter(u -> !u.getUsername().equals(currentUser.getUsername()))
-                                        .collect(Collectors.toList());
-                }
+            long unreadCount = messageRepository.countByRecipientIdAndSenderIdAndIsReadFalse(userId, otherId);
 
-                System.out.println("DEBUG: Returning " + users.size() + " filtered contacts");
-                return users.stream().map(this::mapToContactResponse).collect(Collectors.toList());
+            ConversationResponse conv = new ConversationResponse();
+            conv.setOtherUserId(otherId);
+            conv.setOtherUserName(otherName);
+            conv.setLastMessage(lastMsg.getContent());
+            conv.setLastTimestamp(lastMsg.getTimestamp());
+            conv.setUnreadCount(unreadCount);
+            conversations.add(conv);
         }
 
-        private ContactResponse mapToContactResponse(User u) {
-                return ContactResponse.builder()
-                                .id(u.getId())
-                                .username(u.getUsername())
-                                .fullName(u.getFullName())
-                                .role(u.getRole() != null ? u.getRole().name() : "ROLE_USER")
-                                .profilePhoto(u.getProfilePhoto())
-                                .build();
+        return conversations;
+    }
+
+    public List<ContactResponse> getAvailableContacts(String currentUsername) {
+        User currentUser = userRepository.findByUsername(currentUsername)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+
+        List<User> contacts;
+        if (currentUser.getRole() == Role.ROLE_ETUDIANT) {
+            // Students can only contact the delegate
+            contacts = userRepository.findAll().stream()
+                    .filter(u -> u.getRole() == Role.ROLE_DELEGUE)
+                    .collect(Collectors.toList());
+        } else {
+            // Delegate can contact all students
+            contacts = userRepository.findAll().stream()
+                    .filter(u -> !u.getId().equals(currentUser.getId()))
+                    .collect(Collectors.toList());
         }
 
-        private MessageResponse mapToResponse(Message m) {
-                return MessageResponse.builder()
-                                .id(m.getId())
-                                .content(m.getContent())
-                                .senderId(m.getSender().getId())
-                                .senderUsername(m.getSender().getUsername())
-                                .recipientId(m.getRecipient().getId())
-                                .recipientUsername(m.getRecipient().getUsername())
-                                .timestamp(m.getTimestamp())
-                                .isRead(m.isRead())
-                                .build();
-        }
+        return contacts.stream().map(u -> {
+            ContactResponse c = new ContactResponse();
+            c.setId(u.getId());
+            c.setFullName(u.getFullName());
+            c.setRole(u.getRole() != null ? u.getRole().name() : "ROLE_ETUDIANT");
+            return c;
+        }).collect(Collectors.toList());
+    }
+
+    private MessageResponse mapToResponse(Message m) {
+        MessageResponse r = new MessageResponse();
+        r.setId(m.getId());
+        r.setContent(m.getContent());
+        r.setSenderId(m.getSenderId());
+        r.setSenderName(m.getSenderName());
+        r.setRecipientId(m.getRecipientId());
+        r.setRecipientName(m.getRecipientName());
+        r.setTimestamp(m.getTimestamp());
+        r.setRead(m.isRead());
+        return r;
+    }
 }

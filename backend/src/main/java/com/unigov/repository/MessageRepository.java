@@ -1,7 +1,6 @@
 package com.unigov.repository;
 
 import com.unigov.entity.Message;
-import com.unigov.entity.User;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -11,18 +10,14 @@ import java.util.List;
 @Repository
 public interface MessageRepository extends MongoRepository<Message, String> {
 
-    // Find all messages between two specific users (conversation history)
-    @Query("{ '$or': [ { 'sender' : ?0, 'recipient' : ?1 }, { 'sender' : ?1, 'recipient' : ?0 } ] }")
-    List<Message> findConversation(User u1, User u2);
+    @Query("{ '$or': [ { 'senderId': ?0, 'recipientId': ?1 }, { 'senderId': ?1, 'recipientId': ?0 } ] }")
+    List<Message> findConversation(String userId1, String userId2);
 
-    // Note: Native SQL query for participants needs to be handled differently in
-    // MongoDB or via service logic
-    // For now, I'll provide a placeholder or simplified version if possible,
-    // but typically we'd use aggregation for this.
+    List<Message> findBySenderIdOrRecipientIdOrderByTimestampDesc(String senderId, String recipientId);
 
-    // Count unread messages for a specific recipient from a specific sender
-    long countByRecipientAndSenderAndIsReadFalse(User recipient, User sender);
+    long countByRecipientIdAndSenderIdAndIsReadFalse(String recipientId, String senderId);
 
-    // Total unread messages for a recipient
-    long countByRecipientAndIsReadFalse(User recipient);
+    long countByRecipientIdAndIsReadFalse(String recipientId);
+
+    List<Message> findByRecipientIdAndSenderIdAndIsReadFalse(String recipientId, String senderId);
 }

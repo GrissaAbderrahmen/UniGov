@@ -61,7 +61,16 @@ api.createAnnouncement = (formData) => api.post('/announcements', formData, {
 // Polls
 api.getPolls = () => api.get('/polls');
 api.createPoll = (data) => api.post('/polls', data);
-api.vote = (optionId) => api.post(`/polls/${optionId}/vote`);
+api.vote = (pollId, data) => api.post(`/polls/${pollId}/vote`, data);
+
+// Notifications
+api.getNotifications = () => api.get('/notifications');
+api.getUnreadCount = () => api.get('/notifications/unread-count');
+api.markNotificationRead = (id) => api.put(`/notifications/${id}/read`);
+api.markAllNotificationsRead = () => api.put('/notifications/read-all');
+
+// Stats (Delegate)
+api.getDashboardStats = () => api.get('/stats');
 
 export default api;
 

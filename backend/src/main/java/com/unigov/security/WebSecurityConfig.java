@@ -28,7 +28,7 @@ public class WebSecurityConfig {
     @Autowired
     UserDetailsServiceImpl userDetailsService;
 
-    @Value("${unigov.app.allowedOrigins}")
+    @Value("${enigov.app.allowedOrigins}")
     private List<String> allowedOrigins;
 
     @Bean

@@ -1,6 +1,9 @@
 package com.unigov.controller;
 
 import com.unigov.dto.PollDtos.*;
+import com.unigov.entity.Role;
+import com.unigov.entity.User;
+import com.unigov.repository.UserRepository;
 import com.unigov.service.PollService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -13,8 +16,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/polls")
 public class PollController {
+
     @Autowired
     private PollService pollService;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @PostMapping
     @PreAuthorize("hasRole('DELEGUE')")
@@ -23,13 +30,39 @@ public class PollController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PollResponse>> getAllPolls() {
-        return ResponseEntity.ok(pollService.getAllPolls());
+    public ResponseEntity<List<PollResponse>> getAllPolls(Principal principal) {
+        boolean isDelegue = isDelegue(principal.getName());
+        return ResponseEntity.ok(pollService.getAllPolls(principal.getName(), isDelegue));
     }
 
-    @PostMapping("/{optionId}/vote")
-    public ResponseEntity<?> vote(@PathVariable String optionId) {
-        pollService.vote(optionId);
+    @GetMapping("/{id}")
+    public ResponseEntity<PollResponse> getPoll(@PathVariable String id, Principal principal) {
+        boolean isDelegue = isDelegue(principal.getName());
+        return ResponseEntity.ok(pollService.getById(id, principal.getName(), isDelegue));
+    }
+
+    @PostMapping("/{id}/vote")
+    @PreAuthorize("hasRole('ETUDIANT')")
+    public ResponseEntity<PollResponse> vote(@PathVariable String id, @RequestBody VoteRequest request, Principal principal) {
+        return ResponseEntity.ok(pollService.vote(id, request, principal.getName()));
+    }
+
+    @PutMapping("/{id}/close")
+    @PreAuthorize("hasRole('DELEGUE')")
+    public ResponseEntity<PollResponse> closePoll(@PathVariable String id) {
+        return ResponseEntity.ok(pollService.closePoll(id));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('DELEGUE')")
+    public ResponseEntity<?> deletePoll(@PathVariable String id) {
+        pollService.deletePoll(id);
         return ResponseEntity.ok().build();
+    }
+
+    private boolean isDelegue(String username) {
+        return userRepository.findByUsername(username)
+                .map(u -> u.getRole() == Role.ROLE_DELEGUE)
+                .orElse(false);
     }
 }

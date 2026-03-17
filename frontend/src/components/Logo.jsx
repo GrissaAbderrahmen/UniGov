@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 const Logo = ({ className = "h-10 w-auto", showText = true, textColor = "text-slate-800" }) => {
     return (
-        <Link to="/dashboard" className={`flex items-center gap-3 hover:opacity-80 transition-opacity ${className}`}>
+        <Link to="/" className={`flex items-center gap-3 hover:opacity-80 transition-opacity ${className}`}>
             <div className="relative flex items-center justify-center w-10 h-10">
                 {/* University Building Logo (Classical Style) */}
                 <svg

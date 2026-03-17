@@ -1,195 +1,210 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import {
-    Search,
-    Download,
-    Clock,
-    Briefcase,
-    FileCode,
     FileText,
-    Calculator,
-    ArrowRightCircle,
-    RefreshCcw,
-    GraduationCap,
-    AlertTriangle,
-    Award,
-    BarChart2
+    Plus,
+    Download,
+    Trash2,
+    Send,
+    Loader2,
+    Paperclip,
+    X,
+    Calendar
 } from 'lucide-react';
 
 const RegulationsPage = () => {
-    const [searchTerm, setSearchTerm] = useState('');
+    const { user } = useAuth();
+    const isDelegue = user?.role === 'ROLE_DELEGUE';
 
-    const regulations = [
-        {
-            id: 1,
-            category: 'Scolarité',
-            title: 'Assiduité',
-            content: 'Article 3 : L’assiduité à tous les enseignements est obligatoire. Le cumul des absences ne peut dépasser 10% du volume horaire global.',
-            icon: Clock,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-blue-600 bg-blue-50'
-        },
-        {
-            id: 2,
-            category: 'Stages & PFE',
-            title: 'Stages',
-            content: 'Article 4 : Deux stages d’été obligatoires en 1ère et 2ème année. Chaque stage fait l’objet d’un rapport évalué par un jury.',
-            icon: Briefcase,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-emerald-600 bg-emerald-50'
-        },
-        {
-            id: 3,
-            category: 'Stages & PFE',
-            title: 'Projet de fin d’études',
-            content: 'Article 5 : Un travail d’ingénierie encadré en 3ème année soutenu devant un jury. Évalue le caractère professionnel de la spécialité.',
-            icon: FileCode,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-indigo-600 bg-indigo-50'
-        },
-        {
-            id: 4,
-            category: 'Examens & Notes',
-            title: 'Modalités d’évaluation',
-            content: 'Article 7 : Acquisition des connaissances évaluée par contrôle continu et examen final organisé en deux sessions.',
-            icon: FileText,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-orange-600 bg-orange-50'
-        },
-        {
-            id: 5,
-            category: 'Examens & Notes',
-            title: 'Calcul des moyennes',
-            content: 'Article 8 : Moyenne résultant des notes obtenues dans les différentes épreuves. Pondération selon la forme des enseignements.',
-            icon: Calculator,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-purple-600 bg-purple-50'
-        },
-        {
-            id: 6,
-            category: 'Scolarité',
-            title: 'Passage',
-            content: 'Article 9 : Admis avec une moyenne générale ≥ 10/20 et une moyenne ≥ 08/20 dans chacune des unités d’enseignement.',
-            icon: ArrowRightCircle,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-cyan-600 bg-cyan-50'
-        },
-        {
-            id: 7,
-            category: 'Examens & Notes',
-            title: 'Rattrapage',
-            content: 'Article 10 : Autorisé si non admis à la session principale. Matières limitées à celles avec moyenne < 10/20.',
-            icon: RefreshCcw,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-red-600 bg-red-50'
-        },
-        {
-            id: 8,
-            category: 'Examens & Notes',
-            title: 'Crédits',
-            content: 'Article 11 : Admis par crédit si moyenne générale ≥ 10/20 et moyenne ≥ 08/20 dans au moins 4 UE de l’année considérée.',
-            icon: GraduationCap,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-amber-600 bg-amber-50'
-        },
-        {
-            id: 9,
-            category: 'Scolarité',
-            title: 'Redoublement',
-            content: 'Article 12 : Autorisé une seule fois au cours de la scolarité. Bénéfice gardé des matières avec moyenne ≥ 10/20.',
-            icon: AlertTriangle,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-slate-600 bg-slate-50'
-        },
-        {
-            id: 10,
-            category: 'Diplôme',
-            title: 'Obtention du diplôme',
-            content: 'Article 13 : Délivré après avoir satisfait aux examens, validé les stages, les crédits et obtenu ≥ 10/20 au PFE.',
-            icon: Award,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-rose-600 bg-rose-50'
-        },
-        {
-            id: 11,
-            category: 'Diplôme',
-            title: 'Classement',
-            content: 'Article 15 : Basé sur les moyennes des sessions principales (60%), le PFE (22%), les stages (16%) et le parascolaire (2%).',
-            icon: BarChart2,
-            updated: 'Sept 2025',
-            pdfPath: '/documents/Guide_Eleve_Ingenieur_2021.pdf',
-            color: 'text-sky-600 bg-sky-50'
+    const [regulations, setRegulations] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [showForm, setShowForm] = useState(false);
+    const [title, setTitle] = useState('');
+    const [description, setDescription] = useState('');
+    const [file, setFile] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        fetchRegulations();
+    }, []);
+
+    const fetchRegulations = async () => {
+        setLoading(true);
+        try {
+            const res = await api.get('/regulations');
+            setRegulations(res.data);
+        } catch {
+            setRegulations([]);
+        } finally {
+            setLoading(false);
         }
-    ];
+    };
 
-    const filtered = regulations.filter(r =>
-        r.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        r.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        r.content.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const handleCreate = async (e) => {
+        e.preventDefault();
+        if (!title.trim() || !file) return;
+        setSubmitting(true);
+        try {
+            const data = new FormData();
+            data.append('title', title);
+            if (description) data.append('description', description);
+            data.append('file', file);
+
+            await api.post('/regulations', data);
+            setShowForm(false);
+            setTitle('');
+            setDescription('');
+            setFile(null);
+            fetchRegulations();
+        } catch (err) {
+            alert(err.response?.data?.message || 'Erreur lors de l\'upload');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleDelete = async (id) => {
+        if (!window.confirm('Supprimer ce règlement ?')) return;
+        try {
+            await api.delete(`/regulations/${id}`);
+            fetchRegulations();
+        } catch (err) {
+            alert(err.response?.data?.message || 'Erreur');
+        }
+    };
+
+    const getFileUrl = (filePath) => {
+        return `${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:8081'}/uploads/${filePath}`;
+    };
 
     return (
-        <DashboardLayout title="Règlements Intérieurs">
-            <div className="max-w-6xl mx-auto space-y-8">
-                <div className="bg-primary-600 rounded-3xl p-10 text-white relative overflow-hidden shadow-xl">
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
-                        <div className="max-w-xl">
-                            <h1 className="text-3xl font-bold mb-3">Directives Académiques</h1>
-                            <p className="text-primary-100 font-medium">Consultez les règlements officiels de l'université, les politiques et les documents relatifs aux droits des étudiants.</p>
-                        </div>
-                        <div className="relative max-w-sm w-full">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-300" size={20} />
-                            <input
-                                type="text"
-                                placeholder="Rechercher..."
-                                className="w-full bg-primary-700/50 border border-primary-500 rounded-2xl py-3 pl-12 pr-4 text-white placeholder:text-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-all font-medium"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
+        <DashboardLayout title="Règlements">
+            <div className="max-w-4xl mx-auto space-y-6">
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-xl font-bold text-slate-800 dark:text-white">Règlements</h1>
+                        <p className="text-sm text-slate-500">Documents officiels et règlements intérieurs</p>
+                    </div>
+                    {isDelegue && (
+                        <button onClick={() => setShowForm(true)} className="btn-primary flex items-center gap-2 text-sm">
+                            <Plus size={16} /> Ajouter un règlement
+                        </button>
+                    )}
+                </div>
+
+                {/* Upload Modal */}
+                {showForm && (
+                    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg animate-in fade-in zoom-in duration-200">
+                            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                                <h3 className="text-lg font-bold text-slate-800 dark:text-white">Ajouter un règlement</h3>
+                                <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600">
+                                    <X size={20} />
+                                </button>
+                            </div>
+                            <form onSubmit={handleCreate} className="p-5 space-y-4">
+                                <div>
+                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-1 block">Titre</label>
+                                    <input
+                                        className="input"
+                                        value={title}
+                                        onChange={(e) => setTitle(e.target.value)}
+                                        placeholder="ex: Règlement intérieur 2026"
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-1 block">Description / Notes (optionnel)</label>
+                                    <textarea
+                                        className="input min-h-[80px]"
+                                        value={description}
+                                        onChange={(e) => setDescription(e.target.value)}
+                                        placeholder="ex: Aller au secteur 9 pour les attestations"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-1 block">Fichier PDF</label>
+                                    <label className="flex items-center justify-center gap-2 w-full p-4 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm">
+                                        <Paperclip size={16} className="text-slate-400" />
+                                        <span className="text-slate-500">{file ? file.name : 'Cliquez pour sélectionner un PDF'}</span>
+                                        <input type="file" onChange={(e) => setFile(e.target.files[0])} className="hidden" accept="application/pdf" required />
+                                    </label>
+                                </div>
+                                <div className="flex justify-end gap-3 pt-2">
+                                    <button type="button" onClick={() => setShowForm(false)} className="px-5 py-2 text-slate-600 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg">
+                                        Annuler
+                                    </button>
+                                    <button type="submit" disabled={submitting} className="btn-primary px-6 flex items-center gap-2">
+                                        {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                                        Publier
+                                    </button>
+                                </div>
+                            </form>
                         </div>
                     </div>
-                    <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-64 h-64 bg-primary-500 rounded-full blur-3xl opacity-50"></div>
-                </div>
+                )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {filtered.map((reg) => (
-                        <div key={reg.id} className="card group hover:shadow-md transition-all flex flex-col">
-                            <div className="flex items-start justify-between mb-4">
-                                <div className={`p-3 rounded-2xl ${reg.color} bg-opacity-10 dark:bg-opacity-20`}>
-                                    <reg.icon size={22} />
+                {/* Regulations List */}
+                {loading ? (
+                    <div className="py-20 flex justify-center">
+                        <Loader2 className="animate-spin text-primary-500" size={32} />
+                    </div>
+                ) : regulations.length === 0 ? (
+                    <div className="card p-16 text-center border-dashed">
+                        <FileText size={40} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+                        <p className="text-slate-400 font-medium">Aucun règlement pour le moment.</p>
+                    </div>
+                ) : (
+                    <div className="space-y-3">
+                        {regulations.map((reg) => (
+                            <div key={reg.id} className="card !p-0 overflow-hidden">
+                                <div className="p-5 flex items-center justify-between gap-4">
+                                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                                        <div className="p-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg shrink-0">
+                                            <FileText size={22} />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="font-bold text-slate-800 dark:text-white">{reg.title}</h3>
+                                            {reg.description && (
+                                                <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{reg.description}</p>
+                                            )}
+                                            <span className="text-[10px] text-slate-400 flex items-center gap-1 mt-1">
+                                                <Calendar size={10} />
+                                                {reg.createdAt ? new Date(reg.createdAt).toLocaleDateString('fr-FR') : ''}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        {reg.filePath && (
+                                            <a
+                                                href={getFileUrl(reg.filePath)}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="flex items-center gap-1.5 px-3 py-2 bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 rounded-lg text-xs font-bold hover:bg-primary-100 dark:hover:bg-primary-900/30 transition-colors"
+                                            >
+                                                <Download size={14} />
+                                                Télécharger
+                                            </a>
+                                        )}
+                                        {isDelegue && (
+                                            <button
+                                                onClick={() => handleDelete(reg.id)}
+                                                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                                                title="Supprimer"
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
-                                <span className="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider">
-                                    {reg.category}
-                                </span>
                             </div>
-                            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2 group-hover:text-primary-600 transition-colors tracking-tight">{reg.title}</h3>
-                            <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed mb-6 flex-1">{reg.content}</p>
-
-                            <div className="pt-4 border-t border-slate-50 dark:border-slate-800 flex items-center justify-between mt-auto">
-                                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-tight">Guide 2025</span>
-                                <a
-                                    href={reg.pdfPath}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex items-center gap-2 bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 px-4 py-2 rounded-xl font-bold text-[10px] hover:bg-primary-600 hover:text-white dark:hover:bg-primary-600 transition-all"
-                                >
-                                    <Download size={14} />
-                                    <span>LIRE (§)</span>
-                                </a>
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                )}
             </div>
         </DashboardLayout>
     );
