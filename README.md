@@ -312,7 +312,8 @@
 | Java 17 | Langage |
 | Spring Boot 3.2 | Framework |
 | Spring Security + JWT | Authentification |
-| MongoDB | Base de données |
+| PostgreSQL | Base de données relationnelle |
+| Spring Data JPA + Hibernate | ORM / couche de persistance |
 | Spring Mail (Brevo SMTP) | Emails (vérification, reset) |
 | SpringDoc OpenAPI | Documentation API (Swagger) |
 | Maven | Gestion des dépendances |
@@ -336,7 +337,7 @@
 ### Prérequis
 - **Java 17+** (vérifier avec `java -version`)
 - **Node.js 18+** (vérifier avec `node -v`)
-- **MongoDB** installé localement ou un cluster MongoDB Atlas
+- **PostgreSQL 14+** installé localement (créer la base avec `createdb enigov` ou `psql -c "CREATE DATABASE enigov"`)
 - **Maven** (vérifier avec `mvn -version`)
 
 ### 1. Cloner le projet
@@ -352,7 +353,9 @@ cd backend
 
 Créer un fichier `.env` à la racine du dossier `backend/` avec ces variables :
 ```env
-MONGODB_URI=mongodb://localhost:27017/enigov
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/enigov
+SPRING_DATASOURCE_USERNAME=postgres
+SPRING_DATASOURCE_PASSWORD=postgres
 JWT_SECRET=une_phrase_longue_et_complexe_minimum_32_caracteres
 JWT_EXPIRATION=86400000
 ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174
@@ -362,6 +365,8 @@ FRONTEND_URL=http://localhost:5174
 FROM_EMAIL=votre_email@exemple.com
 PORT=8081
 ```
+
+Hibernate crée automatiquement le schéma (13 tables) au premier démarrage grâce à `spring.jpa.hibernate.ddl-auto=update`.
 
 Puis lancer :
 ```bash
@@ -402,9 +407,9 @@ unigov-platform/
 ├── backend/                        # API Spring Boot
 │   └── src/main/java/com/unigov/
 │       ├── controller/             # Endpoints REST (Auth, User, Complaint, etc.)
-│       ├── entity/                 # Entités MongoDB (User, Complaint, Poll, etc.)
+│       ├── entity/                 # Entités JPA (User, Complaint, Poll, PollOption, etc.)
 │       ├── dto/                    # Objets de transfert (requêtes/réponses)
-│       ├── repository/             # Couche données MongoDB
+│       ├── repository/             # Couche données Spring Data JPA (PostgreSQL)
 │       ├── service/                # Logique métier
 │       ├── security/               # JWT, filtres, config Spring Security
 │       ├── config/                 # Swagger, WebSocket, MVC

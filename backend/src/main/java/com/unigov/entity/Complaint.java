@@ -1,39 +1,70 @@
 package com.unigov.entity;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
-@Document(collection = "complaints")
+@Entity
+@Table(name = "complaints")
 public class Complaint {
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @NotBlank
+    @Column(nullable = false)
     private String title;
 
     @NotBlank
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "is_public", nullable = false)
     private boolean isPublic = false;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
     private ComplaintEnums.ComplaintStatus status = ComplaintEnums.ComplaintStatus.PENDING;
 
     private String studentId;
 
     private String studentName;
 
+    @Column(columnDefinition = "TEXT")
     private String delegateResponse;
 
     private String attachmentPath;
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+        name = "complaint_upvotes",
+        joinColumns = @JoinColumn(name = "complaint_id")
+    )
+    @Column(name = "user_id", nullable = false)
     private Set<String> upvotes = new HashSet<>();
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+        name = "complaint_downvotes",
+        joinColumns = @JoinColumn(name = "complaint_id")
+    )
+    @Column(name = "user_id", nullable = false)
     private Set<String> downvotes = new HashSet<>();
 
+    @Column(nullable = false)
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;

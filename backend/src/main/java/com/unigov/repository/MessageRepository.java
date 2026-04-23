@@ -1,16 +1,19 @@
 package com.unigov.repository;
 
 import com.unigov.entity.Message;
-import org.springframework.data.mongodb.repository.MongoRepository;
-import org.springframework.data.mongodb.repository.Query;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
 @Repository
-public interface MessageRepository extends MongoRepository<Message, String> {
+public interface MessageRepository extends JpaRepository<Message, String> {
 
-    @Query("{ '$or': [ { 'senderId': ?0, 'recipientId': ?1 }, { 'senderId': ?1, 'recipientId': ?0 } ] }")
+    @Query("SELECT m FROM Message m WHERE " +
+           "(m.senderId = ?1 AND m.recipientId = ?2) OR " +
+           "(m.senderId = ?2 AND m.recipientId = ?1) " +
+           "ORDER BY m.timestamp ASC")
     List<Message> findConversation(String userId1, String userId2);
 
     List<Message> findBySenderIdOrRecipientIdOrderByTimestampDesc(String senderId, String recipientId);

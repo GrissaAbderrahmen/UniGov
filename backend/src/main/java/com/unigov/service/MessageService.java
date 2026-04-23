@@ -9,6 +9,7 @@ import com.unigov.repository.MessageRepository;
 import com.unigov.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -25,6 +26,7 @@ public class MessageService {
     @Autowired
     private NotificationService notificationService;
 
+    @Transactional
     public MessageResponse sendMessage(MessageRequest request, String senderUsername) {
         User sender = userRepository.findByUsername(senderUsername)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
@@ -55,6 +57,7 @@ public class MessageService {
         return mapToResponse(saved);
     }
 
+    @Transactional
     public List<MessageResponse> getConversation(String otherUserId, String currentUsername) {
         User currentUser = userRepository.findByUsername(currentUsername)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));

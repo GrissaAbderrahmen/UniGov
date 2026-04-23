@@ -10,6 +10,7 @@ import com.unigov.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,6 +31,7 @@ public class ComplaintService {
     @Value("${file.upload-dir:uploads}")
     private String uploadDir;
 
+    @Transactional
     public ComplaintResponse createComplaint(ComplaintRequest request, String username, String attachmentPath) {
         User student = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
@@ -79,6 +81,7 @@ public class ComplaintService {
         return mapToResponse(complaint, user.getId());
     }
 
+    @Transactional
     public ComplaintResponse updateStatus(String id, ComplaintUpdate update) {
         Complaint complaint = complaintRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Réclamation non trouvée"));
@@ -109,6 +112,7 @@ public class ComplaintService {
         return mapToResponse(saved, null);
     }
 
+    @Transactional
     public ComplaintResponse toggleUpvote(String id, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
@@ -133,6 +137,7 @@ public class ComplaintService {
         return mapToResponse(saved, userId);
     }
 
+    @Transactional
     public ComplaintResponse toggleDownvote(String id, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
@@ -157,6 +162,7 @@ public class ComplaintService {
         return mapToResponse(saved, userId);
     }
 
+    @Transactional
     public void deleteComplaint(String id) {
         Complaint complaint = complaintRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Réclamation non trouvée"));

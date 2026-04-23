@@ -1,25 +1,38 @@
 package com.unigov.entity;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
 
-@Document(collection = "decisions")
+@Entity
+@Table(name = "decisions")
 public class Decision {
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @NotBlank
+    @Column(nullable = false)
     private String title;
 
     @NotBlank
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    private SourceType sourceType; // COMPLAINT or POLL
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private SourceType sourceType;
 
     private String sourceId;
 
+    @Column(nullable = false)
     private LocalDateTime createdAt;
 
     public Decision() {

@@ -1,20 +1,35 @@
 package com.unigov.entity;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
-@Document(collection = "messages")
+@Entity
+@Table(name = "messages")
 public class Message {
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
+    @Column(nullable = false)
     private String senderId;
     private String senderName;
+
+    @Column(nullable = false)
     private String recipientId;
     private String recipientName;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
+
+    @Column(name = "is_read", nullable = false)
     private boolean isRead = false;
+
+    @Column(nullable = false)
     private LocalDateTime timestamp;
 
     public Message() {

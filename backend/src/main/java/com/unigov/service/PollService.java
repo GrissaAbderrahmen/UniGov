@@ -3,12 +3,13 @@ package com.unigov.service;
 import com.unigov.dto.PollDtos.*;
 import com.unigov.entity.Notification.NotificationType;
 import com.unigov.entity.Poll;
-import com.unigov.entity.Poll.PollOptionEmbed;
+import com.unigov.entity.PollOption;
 import com.unigov.entity.User;
 import com.unigov.repository.PollRepository;
 import com.unigov.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -25,6 +26,7 @@ public class PollService {
     @Autowired
     private NotificationService notificationService;
 
+    @Transactional
     public PollResponse createPoll(PollRequest request, String username) {
         User creator = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
@@ -39,9 +41,14 @@ public class PollService {
         poll.setCreatorId(creator.getId());
         poll.setCreatorName(creator.getFullName());
 
-        List<PollOptionEmbed> options = request.getOptions().stream()
-                .map(PollOptionEmbed::new)
-                .collect(Collectors.toList());
+        List<String> requestedOptions = request.getOptions();
+        List<PollOption> options = new ArrayList<>();
+        for (int i = 0; i < requestedOptions.size(); i++) {
+            PollOption option = new PollOption(requestedOptions.get(i));
+            option.setPoll(poll);
+            option.setOptionIndex(i);
+            options.add(option);
+        }
         poll.setOptions(options);
 
         Poll saved = pollRepository.save(poll);
@@ -55,6 +62,7 @@ public class PollService {
         return mapToResponse(saved, creator.getId(), true);
     }
 
+    @Transactional(readOnly = true)
     public List<PollResponse> getAllPolls(String username, boolean isDelegue) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
@@ -63,6 +71,7 @@ public class PollService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public PollResponse getById(String id, String username, boolean isDelegue) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
@@ -71,6 +80,7 @@ public class PollService {
         return mapToResponse(poll, user.getId(), isDelegue);
     }
 
+    @Transactional
     public PollResponse vote(String pollId, VoteRequest voteRequest, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
@@ -99,6 +109,7 @@ public class PollService {
         return mapToResponse(saved, user.getId(), false);
     }
 
+    @Transactional
     public PollResponse closePoll(String id) {
         Poll poll = pollRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Sondage non trouvé"));
@@ -107,6 +118,7 @@ public class PollService {
         return mapToResponse(saved, null, true);
     }
 
+    @Transactional
     public void deletePoll(String id) {
         Poll poll = pollRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Sondage non trouvé"));
@@ -120,7 +132,7 @@ public class PollService {
         Map<String, String> voterIdToName = new HashMap<>();
         if (isDelegue) {
             Set<String> allVoterIds = new HashSet<>();
-            for (PollOptionEmbed opt : poll.getOptions()) {
+            for (PollOption opt : poll.getOptions()) {
                 if (opt.getVoterIds() != null) {
                     allVoterIds.addAll(opt.getVoterIds());
                 }
@@ -132,7 +144,7 @@ public class PollService {
 
         List<OptionResponse> optionResponses = new ArrayList<>();
         for (int i = 0; i < poll.getOptions().size(); i++) {
-            PollOptionEmbed opt = poll.getOptions().get(i);
+            PollOption opt = poll.getOptions().get(i);
             int voteCount = opt.getVoterIds() != null ? opt.getVoterIds().size() : 0;
 
             OptionResponse or = new OptionResponse();

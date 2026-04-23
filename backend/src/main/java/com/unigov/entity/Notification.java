@@ -1,11 +1,18 @@
 package com.unigov.entity;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-@Document(collection = "notifications")
+@Entity
+@Table(name = "notifications")
 public class Notification {
 
     public enum NotificationType {
@@ -18,12 +25,25 @@ public class Notification {
     }
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
+
+    @Column(nullable = false)
     private String userId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 48)
     private NotificationType type;
+
+    @Column(columnDefinition = "TEXT")
     private String message;
+
     private String referenceId;
+
+    @Column(name = "is_read", nullable = false)
     private boolean isRead;
+
+    @Column(nullable = false)
     private Instant createdAt;
 
     public Notification() {

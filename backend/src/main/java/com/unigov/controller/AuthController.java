@@ -17,7 +17,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Date;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -61,8 +62,8 @@ public class AuthController {
         }
 
         // Check lockout
-        if (user.getLockoutUntil() != null && user.getLockoutUntil().after(new Date())) {
-            long remainingMs = user.getLockoutUntil().getTime() - System.currentTimeMillis();
+        if (user.getLockoutUntil() != null && user.getLockoutUntil().isAfter(LocalDateTime.now())) {
+            long remainingMs = Duration.between(LocalDateTime.now(), user.getLockoutUntil()).toMillis();
             int remainingMin = (int) Math.ceil(remainingMs / 60000.0);
             return ResponseEntity.status(429)
                     .body(new MessageResponse("Compte verrouillé. Réessayez dans " + remainingMin + " minute(s)."));
@@ -79,7 +80,7 @@ public class AuthController {
             user.setFailedLoginAttempts(attempts);
 
             if (attempts >= MAX_FAILED_ATTEMPTS) {
-                user.setLockoutUntil(new Date(System.currentTimeMillis() + LOCKOUT_DURATION_MS));
+                user.setLockoutUntil(LocalDateTime.now().plus(Duration.ofMillis(LOCKOUT_DURATION_MS)));
                 userRepository.save(user);
                 return ResponseEntity.status(429)
                         .body(new MessageResponse("Trop de tentatives. Compte verrouillé pour 15 minutes."));
@@ -244,7 +245,7 @@ public class AuthController {
 
         String resetToken = UUID.randomUUID().toString();
         user.setResetToken(resetToken);
-        user.setResetTokenExpiry(new Date(System.currentTimeMillis() + RESET_TOKEN_EXPIRY_MS));
+        user.setResetTokenExpiry(LocalDateTime.now().plus(Duration.ofMillis(RESET_TOKEN_EXPIRY_MS)));
         userRepository.save(user);
 
         try {
@@ -279,7 +280,7 @@ public class AuthController {
                     .body(new MessageResponse("Lien de réinitialisation invalide."));
         }
 
-        if (user.getResetTokenExpiry() == null || user.getResetTokenExpiry().before(new Date())) {
+        if (user.getResetTokenExpiry() == null || user.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
             return ResponseEntity.badRequest()
                     .body(new MessageResponse("Le lien de réinitialisation a expiré. Veuillez en demander un nouveau."));
         }

@@ -1,19 +1,27 @@
 package com.unigov.entity;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
 
-@Document(collection = "announcements")
+@Entity
+@Table(name = "announcements")
 public class Announcement {
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @NotBlank
+    @Column(nullable = false)
     private String title;
 
     @NotBlank
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
     private String attachmentPath;
@@ -22,6 +30,7 @@ public class Announcement {
 
     private String delegateName;
 
+    @Column(nullable = false)
     private LocalDateTime createdAt;
 
     public Announcement() {

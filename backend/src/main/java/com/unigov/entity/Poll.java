@@ -1,32 +1,46 @@
 package com.unigov.entity;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-@Document(collection = "polls")
+@Entity
+@Table(name = "polls")
 public class Poll {
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @NotBlank
+    @Column(nullable = false)
     private String question;
 
-    private List<PollOptionEmbed> options = new ArrayList<>();
+    @OneToMany(mappedBy = "poll", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OrderBy("optionIndex ASC")
+    private List<PollOption> options = new ArrayList<>();
 
     private LocalDateTime deadline;
 
+    @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
     private String creatorId;
 
     private String creatorName;
 
+    @Column(nullable = false)
     private LocalDateTime createdAt;
 
     public Poll() {
@@ -37,8 +51,8 @@ public class Poll {
     public void setId(String id) { this.id = id; }
     public String getQuestion() { return question; }
     public void setQuestion(String question) { this.question = question; }
-    public List<PollOptionEmbed> getOptions() { return options; }
-    public void setOptions(List<PollOptionEmbed> options) { this.options = options; }
+    public List<PollOption> getOptions() { return options; }
+    public void setOptions(List<PollOption> options) { this.options = options; }
     public LocalDateTime getDeadline() { return deadline; }
     public void setDeadline(LocalDateTime deadline) { this.deadline = deadline; }
     public boolean isActive() { return active; }
@@ -65,24 +79,5 @@ public class Poll {
             }
         }
         return -1;
-    }
-
-    /**
-     * Embedded poll option — stored inside the Poll document, not a separate collection.
-     */
-    public static class PollOptionEmbed {
-        private String text;
-        private Set<String> voterIds = new HashSet<>();
-
-        public PollOptionEmbed() {}
-
-        public PollOptionEmbed(String text) {
-            this.text = text;
-        }
-
-        public String getText() { return text; }
-        public void setText(String text) { this.text = text; }
-        public Set<String> getVoterIds() { return voterIds; }
-        public void setVoterIds(Set<String> voterIds) { this.voterIds = voterIds; }
     }
 }

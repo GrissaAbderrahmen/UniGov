@@ -1,59 +1,72 @@
 package com.unigov.entity;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 
-@Document(collection = "users")
+@Entity
+@Table(name = "users", uniqueConstraints = {
+    @UniqueConstraint(name = "uk_users_username", columnNames = "username"),
+    @UniqueConstraint(name = "uk_users_email", columnNames = "email")
+})
 public class User {
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @NotBlank
     @Size(max = 20)
-    @Indexed(unique = true)
+    @Column(nullable = false, length = 20)
     private String username;
 
     @NotBlank
     @Size(max = 50)
     @Email
-    @Indexed(unique = true)
+    @Column(nullable = false, length = 50)
     private String email;
 
     @NotBlank
     @Size(max = 120)
     @JsonIgnore
+    @Column(nullable = false, length = 120)
     private String password;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
     private Role role;
 
     private String fullName;
 
     private String profilePhoto;
 
-    // Email verification
+    @Column(nullable = false)
     private boolean emailVerified = false;
 
     @JsonIgnore
     private String verificationToken;
 
-    // Password reset
     @JsonIgnore
     private String resetToken;
 
     @JsonIgnore
-    private Date resetTokenExpiry;
+    private LocalDateTime resetTokenExpiry;
 
-    // Rate limiting
+    @Column(nullable = false)
     private int failedLoginAttempts = 0;
 
-    private Date lockoutUntil;
+    private LocalDateTime lockoutUntil;
 
     public User() {
     }
@@ -97,13 +110,12 @@ public class User {
     public String getResetToken() { return resetToken; }
     public void setResetToken(String resetToken) { this.resetToken = resetToken; }
 
-    public Date getResetTokenExpiry() { return resetTokenExpiry; }
-    public void setResetTokenExpiry(Date resetTokenExpiry) { this.resetTokenExpiry = resetTokenExpiry; }
+    public LocalDateTime getResetTokenExpiry() { return resetTokenExpiry; }
+    public void setResetTokenExpiry(LocalDateTime resetTokenExpiry) { this.resetTokenExpiry = resetTokenExpiry; }
 
     public int getFailedLoginAttempts() { return failedLoginAttempts; }
     public void setFailedLoginAttempts(int failedLoginAttempts) { this.failedLoginAttempts = failedLoginAttempts; }
 
-    public Date getLockoutUntil() { return lockoutUntil; }
-    public void setLockoutUntil(Date lockoutUntil) { this.lockoutUntil = lockoutUntil; }
+    public LocalDateTime getLockoutUntil() { return lockoutUntil; }
+    public void setLockoutUntil(LocalDateTime lockoutUntil) { this.lockoutUntil = lockoutUntil; }
 }
-
