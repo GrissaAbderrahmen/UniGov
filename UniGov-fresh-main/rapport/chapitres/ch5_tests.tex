@@ -1,0 +1,194 @@
+\chapter{Tests et Validation}
+
+\section{Introduction}
+
+Ce chapitre présente la stratégie de test adoptée pour valider le bon fonctionnement de la plateforme EniGov. Nous détaillons les différents types de tests réalisés, les scénarios de validation et les résultats obtenus.
+
+\section{Stratégie de test}
+
+La validation de la plateforme a été réalisée selon trois axes complémentaires :
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Tests unitaires :} validation des services métier et des règles de gestion.
+    \item \textbf{Tests d'intégration :} vérification du bon fonctionnement des endpoints REST.
+    \item \textbf{Tests fonctionnels manuels :} validation de bout en bout via l'interface utilisateur.
+\end{enumerate}
+
+\section{Scénarios de test fonctionnels}
+
+\subsection{Module Authentification}
+
+\begin{table}[H]
+\centering
+\caption{Scénarios de test --- Authentification}
+\label{tab:test-auth}
+\small
+\begin{tabularx}{\textwidth}{|c|X|X|c|}
+\hline
+\textbf{ID} & \textbf{Scénario} & \textbf{Résultat attendu} & \textbf{Statut} \\
+\hline
+T-01 & Inscription avec email \texttt{@enicar.ucar.tn} valide & Compte créé, email de vérification envoyé & \checkmark \\
+\hline
+T-02 & Inscription avec email \texttt{@gmail.com} & Message d'erreur : domaine non autorisé & \checkmark \\
+\hline
+T-03 & Inscription avec mot de passe faible (\texttt{abc}) & Message d'erreur : mot de passe insuffisant & \checkmark \\
+\hline
+T-04 & Connexion avec email non vérifié & Message d'erreur : email non vérifié (code 403) & \checkmark \\
+\hline
+T-05 & Connexion avec identifiants corrects & Token JWT retourné, redirection vers dashboard & \checkmark \\
+\hline
+T-06 & 5 tentatives de connexion échouées & Compte verrouillé pendant 15 minutes & \checkmark \\
+\hline
+T-07 & Réinitialisation de mot de passe & Email avec lien de reset envoyé & \checkmark \\
+\hline
+T-08 & Inscription avec email déjà utilisé & Message d'erreur : email déjà existant & \checkmark \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Module Réclamations}
+
+\begin{table}[H]
+\centering
+\caption{Scénarios de test --- Réclamations}
+\label{tab:test-complaints}
+\small
+\begin{tabularx}{\textwidth}{|c|X|X|c|}
+\hline
+\textbf{ID} & \textbf{Scénario} & \textbf{Résultat attendu} & \textbf{Statut} \\
+\hline
+T-09 & Créer une réclamation privée & Réclamation visible uniquement par l'étudiant et le délégué & \checkmark \\
+\hline
+T-10 & Créer une réclamation publique & Réclamation visible par tous les étudiants & \checkmark \\
+\hline
+T-11 & Upvote sur réclamation publique & Score incrémenté, indicateur vert affiché & \checkmark \\
+\hline
+T-12 & Upvote puis downvote (toggle) & Upvote retiré, downvote appliqué & \checkmark \\
+\hline
+T-13 & Délégué change statut à « Résolue » & Statut mis à jour, notification envoyée à l'étudiant & \checkmark \\
+\hline
+T-14 & Upload pièce jointe (image PNG) & Fichier stocké sur le serveur, lien affiché & \checkmark \\
+\hline
+T-15 & Suppression par le délégué & Réclamation supprimée de la base & \checkmark \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Module Sondages}
+
+\begin{table}[H]
+\centering
+\caption{Scénarios de test --- Sondages}
+\label{tab:test-polls}
+\small
+\begin{tabularx}{\textwidth}{|c|X|X|c|}
+\hline
+\textbf{ID} & \textbf{Scénario} & \textbf{Résultat attendu} & \textbf{Statut} \\
+\hline
+T-16 & Créer un sondage avec 3 options & Sondage créé, notification envoyée à tous & \checkmark \\
+\hline
+T-17 & Étudiant vote sur une option & Vote enregistré, badge « Voté » affiché & \checkmark \\
+\hline
+T-18 & Étudiant tente de voter deux fois & Message d'erreur : vote déjà enregistré & \checkmark \\
+\hline
+T-19 & Délégué voit les votants par option & Liste des noms affichée (dépliable) & \checkmark \\
+\hline
+T-20 & Clôture du sondage par le délégué & Sondage marqué inactif, votes bloqués & \checkmark \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Module Messagerie}
+
+\begin{table}[H]
+\centering
+\caption{Scénarios de test --- Messagerie}
+\label{tab:test-messaging}
+\small
+\begin{tabularx}{\textwidth}{|c|X|X|c|}
+\hline
+\textbf{ID} & \textbf{Scénario} & \textbf{Résultat attendu} & \textbf{Statut} \\
+\hline
+T-21 & Étudiant envoie message au délégué & Message reçu, notification créée & \checkmark \\
+\hline
+T-22 & Délégué répond à un étudiant & Message visible dans l'historique & \checkmark \\
+\hline
+T-23 & Étudiant tente d'envoyer à un autre étudiant & Erreur : communication interdite & \checkmark \\
+\hline
+T-24 & Ouverture de la conversation & Messages non lus marqués comme lus & \checkmark \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Module Notifications}
+
+\begin{table}[H]
+\centering
+\caption{Scénarios de test --- Notifications}
+\label{tab:test-notifications}
+\small
+\begin{tabularx}{\textwidth}{|c|X|X|c|}
+\hline
+\textbf{ID} & \textbf{Scénario} & \textbf{Résultat attendu} & \textbf{Statut} \\
+\hline
+T-25 & Nouvelle annonce publiée & Tous les étudiants reçoivent une notification & \checkmark \\
+\hline
+T-26 & Statut de réclamation changé & L'étudiant concerné reçoit une notification & \checkmark \\
+\hline
+T-27 & Clic sur notification & Redirection vers la page concernée & \checkmark \\
+\hline
+T-28 & « Tout marquer lu » & Compteur remis à zéro, badge disparaît & \checkmark \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Tests de sécurité}
+
+\begin{table}[H]
+\centering
+\caption{Scénarios de test --- Sécurité}
+\label{tab:test-security}
+\small
+\begin{tabularx}{\textwidth}{|c|X|X|c|}
+\hline
+\textbf{ID} & \textbf{Scénario} & \textbf{Résultat attendu} & \textbf{Statut} \\
+\hline
+T-29 & Accès API sans token JWT & Réponse 401 Unauthorized & \checkmark \\
+\hline
+T-30 & Token JWT expiré & Réponse 401, redirection vers login & \checkmark \\
+\hline
+T-31 & Étudiant accède à \texttt{/api/stats} (délégué only) & Réponse 403 Forbidden & \checkmark \\
+\hline
+T-32 & Injection SQL dans les champs de recherche & Requête échappée par JPA/Hibernate & \checkmark \\
+\hline
+T-33 & Upload de fichier non autorisé (.exe) & Fichier rejeté par la validation & \checkmark \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Tests de compatibilité}
+
+La plateforme a été testée avec succès sur les navigateurs suivants :
+
+\begin{table}[H]
+\centering
+\caption{Compatibilité navigateurs}
+\label{tab:test-browsers}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Navigateur} & \textbf{Statut} \\
+\hline
+Google Chrome (v120+) & \checkmark \\
+\hline
+Mozilla Firefox (v119+) & \checkmark \\
+\hline
+Microsoft Edge (v120+) & \checkmark \\
+\hline
+Safari (v17+) & \checkmark \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Bilan des tests}
+
+Au total, \textbf{33 scénarios de test} ont été exécutés avec un taux de réussite de \textbf{100\%}. L'ensemble des fonctionnalités implémentées a été validé avec succès.

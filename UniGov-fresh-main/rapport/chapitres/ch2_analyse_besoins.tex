@@ -1,0 +1,179 @@
+\chapter{Analyse des Besoins}
+
+\section{Introduction}
+
+Ce chapitre présente l'analyse des besoins de la plateforme EniGov. Nous identifions les acteurs du système, détaillons les besoins fonctionnels et non fonctionnels, puis modélisons les interactions via les diagrammes de cas d'utilisation.
+
+\section{Identification des acteurs}
+
+Le système EniGov met en jeu trois acteurs principaux :
+
+\begin{table}[H]
+\centering
+\caption{Acteurs du système EniGov}
+\label{tab:acteurs}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Acteur} & \textbf{Type} & \textbf{Description} \\
+\hline
+Étudiant & Principal & Tout étudiant inscrit avec un email \texttt{@enicar.ucar.tn}. Il consulte les annonces, soumet des réclamations, vote sur les sondages et communique avec le délégué. \\
+\hline
+Délégué & Principal & Le délégué élu de l'ENICarthage. Il est l'administrateur unique de la plateforme et gère toutes les fonctionnalités. \\
+\hline
+Système (Email) & Secondaire & Le service SMTP (Brevo) utilisé pour l'envoi automatique d'emails de vérification et de réinitialisation de mot de passe. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Besoins fonctionnels}
+
+Les besoins fonctionnels sont regroupés par module :
+
+\subsection{Module Authentification}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-01 :} Inscription avec email \texttt{@enicar.ucar.tn} uniquement
+    \item \textbf{BF-02 :} Vérification de l'adresse email par lien de confirmation
+    \item \textbf{BF-03 :} Connexion sécurisée avec génération de token JWT
+    \item \textbf{BF-04 :} Réinitialisation du mot de passe par email
+    \item \textbf{BF-05 :} Verrouillage du compte après 5 tentatives échouées (durée : 15 min)
+    \item \textbf{BF-06 :} Validation du mot de passe (min. 8 caractères, 1 majuscule, 1 chiffre)
+\end{itemize}
+
+\subsection{Module Réclamations}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-07 :} Création de réclamations privées (visibles uniquement par l'étudiant et le délégué)
+    \item \textbf{BF-08 :} Création de réclamations publiques (visibles par tous, avec vote communautaire)
+    \item \textbf{BF-09 :} Système de vote (upvote/downvote) avec toggle automatique
+    \item \textbf{BF-10 :} Gestion des statuts : En attente → En cours → Résolue / Rejetée
+    \item \textbf{BF-11 :} Réponse du délégué avec changement de statut
+    \item \textbf{BF-12 :} Upload de pièces jointes
+\end{itemize}
+
+\subsection{Module Annonces}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-13 :} Publication d'annonces par le délégué (titre, contenu, pièce jointe)
+    \item \textbf{BF-14 :} Consultation des annonces par tous les étudiants (lecture seule)
+    \item \textbf{BF-15 :} Suppression d'annonces par le délégué
+\end{itemize}
+
+\subsection{Module Sondages}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-16 :} Création de sondages avec options multiples et deadline optionnelle
+    \item \textbf{BF-17 :} Vote unique par étudiant (non modifiable)
+    \item \textbf{BF-18 :} Affichage des résultats (pourcentages pour les étudiants, détails des votants pour le délégué)
+    \item \textbf{BF-19 :} Clôture et suppression de sondages
+\end{itemize}
+
+\subsection{Module Décisions}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-20 :} Publication de décisions liées à une réclamation ou un sondage
+    \item \textbf{BF-21 :} Navigation vers la source de la décision
+\end{itemize}
+
+\subsection{Module Messagerie}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-22 :} Messagerie directe étudiant ↔ délégué uniquement
+    \item \textbf{BF-23 :} Indicateur de lecture (lu/non lu)
+    \item \textbf{BF-24 :} Liste des conversations avec aperçu du dernier message
+\end{itemize}
+
+\subsection{Module Événements}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-25 :} Création d'événements par le délégué (titre, description, date, lieu)
+    \item \textbf{BF-26 :} Affichage des événements à venir avec indication des événements passés
+\end{itemize}
+
+\subsection{Module Règlements et documents}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-27 :} Upload de documents PDF par le délégué
+    \item \textbf{BF-28 :} Téléchargement des règlements et documents par les étudiants
+\end{itemize}
+
+\subsection{Module Notifications}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-29 :} Notifications in-app pour chaque action importante
+    \item \textbf{BF-30 :} Badge compteur de notifications non lues
+    \item \textbf{BF-31 :} Marquage individuel ou global comme lu
+\end{itemize}
+
+\subsection{Module Tableau de bord}
+\begin{itemize}[noitemsep]
+    \item \textbf{BF-32 :} Dashboard délégué avec statistiques agrégées
+    \item \textbf{BF-33 :} Page d'accueil étudiant avec fil d'activité
+\end{itemize}
+
+\section{Besoins non fonctionnels}
+
+\begin{table}[H]
+\centering
+\caption{Besoins non fonctionnels}
+\label{tab:bnf}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Catégorie} & \textbf{Description} \\
+\hline
+\textbf{Sécurité} & Authentification JWT stateless, hashage BCrypt des mots de passe, restriction du domaine email, verrouillage de compte, validation des uploads \\
+\hline
+\textbf{Performance} & Temps de réponse < 500ms pour les requêtes API, pagination des résultats, polling optimisé (30s) \\
+\hline
+\textbf{Ergonomie} & Interface responsive (desktop/mobile), thème clair/sombre, animations fluides (Framer Motion), design moderne \\
+\hline
+\textbf{Fiabilité} & Validation côté serveur et client, gestion globale des erreurs, séparation des préoccupations (MVC) \\
+\hline
+\textbf{Maintenabilité} & Architecture en couches (Controller → Service → Repository), code modulaire, documentation API Swagger \\
+\hline
+\textbf{Portabilité} & Application web accessible depuis tout navigateur moderne, déploiement cloud (Railway + Vercel) \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Diagramme de cas d'utilisation global}
+
+La figure~\ref{fig:uc-global} présente le diagramme de cas d'utilisation global de la plateforme EniGov.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/uc_global.png}
+\caption{Diagramme de cas d'utilisation global}
+\label{fig:uc-global}
+\end{figure}
+
+\section{Diagramme de cas d'utilisation --- Authentification}
+
+La figure~\ref{fig:uc-auth} détaille les cas d'utilisation liés au module d'authentification.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/uc_authentification.png}
+\caption{Diagramme de cas d'utilisation --- Module Authentification}
+\label{fig:uc-auth}
+\end{figure}
+
+\section{Diagramme de cas d'utilisation --- Réclamations}
+
+La figure~\ref{fig:uc-complaints} détaille les cas d'utilisation liés au module de réclamations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/uc_reclamations.png}
+\caption{Diagramme de cas d'utilisation --- Module Réclamations}
+\label{fig:uc-complaints}
+\end{figure}
+
+\section{Diagramme de cas d'utilisation --- Sondages}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/uc_sondages.png}
+\caption{Diagramme de cas d'utilisation --- Module Sondages}
+\label{fig:uc-polls}
+\end{figure}
+
+\section{Diagramme de cas d'utilisation --- Messagerie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/uc_messagerie.png}
+\caption{Diagramme de cas d'utilisation --- Module Messagerie}
+\label{fig:uc-messaging}
+\end{figure}

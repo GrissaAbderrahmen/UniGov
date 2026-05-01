@@ -1,0 +1,82 @@
+\chapter{Introduction Générale}
+
+\section{Contexte du projet}
+
+Dans le cadre de la vie universitaire, la communication entre les délégués étudiants et les étudiants constitue un enjeu majeur. À l'École Nationale d'Ingénieurs de Carthage (ENICarthage), le délégué étudiant joue un rôle central en tant qu'intermédiaire entre les étudiants et l'administration. Cependant, les canaux de communication traditionnels (groupes Facebook, bouche-à-oreille, affichages papier) présentent de nombreuses limitations : perte d'information, manque de traçabilité, absence de suivi structuré des réclamations et faible taux de participation aux consultations.
+
+Face à ces défis, le projet \textbf{EniGov} (\textit{ENICarthage Governance}) a été conçu comme une plateforme numérique centralisée permettant de moderniser et d'optimiser la gouvernance étudiante au sein de l'école.
+
+\section{Problématique}
+
+La gestion de la vie étudiante à l'ENICarthage souffre de plusieurs problèmes :
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Communication dispersée :} les informations sont éparpillées entre différents canaux non officiels (réseaux sociaux, emails personnels, SMS).
+    \item \textbf{Absence de suivi des réclamations :} les étudiants ne disposent d'aucun moyen de soumettre formellement leurs réclamations et d'en suivre l'évolution.
+    \item \textbf{Faible participation :} les consultations (sondages, votes) se font de manière informelle, sans garantie d'équité ni de transparence.
+    \item \textbf{Manque de traçabilité :} les décisions prises par le délégué ne sont pas documentées ni accessibles de manière permanente.
+    \item \textbf{Absence d'outil dédié :} il n'existe aucune plateforme spécifiquement conçue pour la gouvernance étudiante dans le contexte universitaire tunisien.
+\end{itemize}
+
+\section{Objectifs du projet}
+
+Le projet EniGov vise à concevoir et développer une application web complète répondant aux objectifs suivants :
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Centraliser la communication} entre le délégué et les étudiants via une plateforme unique et accessible.
+    \item \textbf{Structurer le processus de réclamation} avec un système de suivi par statut (en attente, en cours, résolue, rejetée) et un mécanisme de vote communautaire.
+    \item \textbf{Faciliter les consultations} via un système de sondages transparent avec résultats en temps réel.
+    \item \textbf{Documenter les décisions} en les liant à leurs sources (réclamations ou sondages).
+    \item \textbf{Offrir un système de messagerie directe} entre le délégué et chaque étudiant.
+    \item \textbf{Gérer les événements, règlements et documents} de manière centralisée.
+    \item \textbf{Assurer la sécurité} avec une authentification robuste (JWT, vérification email, verrouillage de compte).
+\end{enumerate}
+
+\section{Périmètre du projet}
+
+La plateforme EniGov s'articule autour de \textbf{deux rôles principaux} :
+
+\begin{table}[H]
+\centering
+\caption{Rôles de la plateforme EniGov}
+\label{tab:roles}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Rôle} & \textbf{Qui ?} & \textbf{Permissions} \\
+\hline
+Délégué & Un seul compte (pré-créé) & Gestion complète : annonces, réclamations, sondages, décisions, événements, règlements et documents, messagerie, statistiques \\
+\hline
+Étudiant & Inscrits avec email \texttt{@enicar.ucar.tn} & Consultation, soumission de réclamations, vote, messagerie avec le délégué \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Méthodologie adoptée}
+
+Le développement du projet a suivi une \textbf{approche itérative incrémentale} découpée en 10 phases distinctes :
+
+\begin{enumerate}[noitemsep]
+    \item Phase 0 : Foundation et nettoyage
+    \item Phase 1 : Authentification (inscription, connexion, vérification email)
+    \item Phase 2 : Layout et navigation (sidebar, header, thème)
+    \item Phase 3 : Système de réclamations (privées/publiques, votes)
+    \item Phase 4 : Annonces
+    \item Phase 5 : Sondages et votes
+    \item Phase 6 : Décisions liées aux sources
+    \item Phase 7 : Messagerie directe délégué-étudiant
+    \item Phase 8 : Événements, règlements et documents, et profil utilisateur
+    \item Phase 9 : Notifications in-app et tableaux de bord
+\end{enumerate}
+
+\section{Organisation du rapport}
+
+Ce rapport est structuré en cinq chapitres principaux :
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Chapitre 1 --- Introduction :} présentation du contexte, de la problématique et des objectifs.
+    \item \textbf{Chapitre 2 --- Analyse des besoins :} identification des acteurs, des besoins fonctionnels et non fonctionnels, et modélisation avec les diagrammes de cas d'utilisation.
+    \item \textbf{Chapitre 3 --- Conception :} architecture technique, diagrammes de classes, diagrammes de séquence et modèle de données.
+    \item \textbf{Chapitre 4 --- Réalisation :} environnement de développement, technologies utilisées, implémentation et captures d'écran.
+    \item \textbf{Chapitre 5 --- Tests et validation :} stratégie de test, scénarios de validation et résultats.
+    \item \textbf{Chapitre 6 --- Conclusion :} bilan, perspectives et améliorations futures.
+\end{itemize}

@@ -1,0 +1,62 @@
+\chapter{Conclusion et Perspectives}
+
+\section{Bilan du projet}
+
+Le projet EniGov a abouti à la réalisation d'une \textbf{plateforme web complète de gouvernance étudiante} pour l'École Nationale d'Ingénieurs de Carthage. La plateforme offre un ensemble cohérent de fonctionnalités couvrant l'intégralité des besoins identifiés lors de la phase d'analyse :
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Authentification sécurisée} avec vérification email, verrouillage de compte et réinitialisation de mot de passe.
+    \item \textbf{Système de réclamations} complet avec distinction privé/public et mécanisme de vote communautaire.
+    \item \textbf{Annonces et décisions} pour une communication officielle structurée et traçable.
+    \item \textbf{Sondages} avec vote unique, deadline et transparence des résultats.
+    \item \textbf{Messagerie directe} entre le délégué et chaque étudiant.
+    \item \textbf{Gestion des événements, règlements et documents} pour centraliser l'information.
+    \item \textbf{Système de notifications in-app} pour informer les utilisateurs en temps réel.
+    \item \textbf{Tableaux de bord} adaptés à chaque rôle (délégué vs étudiant).
+\end{itemize}
+
+\section{Acquis techniques}
+
+Ce projet nous a permis de consolider et d'approfondir nos compétences dans plusieurs domaines :
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Développement backend :} maîtrise de Spring Boot 3, Spring Security, JPA/Hibernate et PostgreSQL.
+    \item \textbf{Développement frontend :} conception d'interfaces modernes avec React 18, Tailwind CSS et Framer Motion.
+    \item \textbf{Architecture logicielle :} mise en pratique du pattern MVC en couches, de la séparation des préoccupations et du design pattern DTO.
+    \item \textbf{Sécurité applicative :} implémentation complète d'un système JWT, gestion CORS, protection contre les injections.
+    \item \textbf{Déploiement cloud :} expérience avec Railway (backend) et Vercel (frontend).
+    \item \textbf{Migration de base de données :} migration réussie de MongoDB vers PostgreSQL avec adaptation de l'ORM.
+\end{itemize}
+
+\section{Difficultés rencontrées}
+
+Au cours du développement, nous avons fait face à plusieurs défis :
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Migration MongoDB → PostgreSQL :} la refonte des modèles de données (passage de documents imbriqués à des relations JPA) a nécessité une restructuration significative du backend.
+    \item \textbf{Gestion des votes :} l'implémentation du système de toggle upvote/downvote avec les \texttt{ElementCollection} JPA a requis une attention particulière pour éviter les problèmes de concurrence.
+    \item \textbf{Configuration CORS :} la gestion des origines croisées entre le frontend Vite et le backend Spring Boot a demandé un paramétrage fin.
+    \item \textbf{Envoi d'emails :} l'intégration du service SMTP Brevo et la gestion des tokens de vérification ont nécessité des tests approfondis.
+\end{enumerate}
+
+\section{Perspectives d'amélioration}
+
+Plusieurs améliorations pourraient être apportées dans les versions futures :
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Notifications temps réel :} remplacer le polling (toutes les 30s) par des \textbf{WebSockets} pour des notifications instantanées.
+    \item \textbf{Application mobile :} développer une application mobile avec \textbf{React Native} pour un accès plus pratique.
+    \item \textbf{Système de commentaires :} ajouter la possibilité de commenter les réclamations publiques et les annonces.
+    \item \textbf{Calendrier interactif :} intégrer une vue calendrier pour les événements avec rappels automatiques.
+    \item \textbf{Statistiques avancées :} ajouter des graphiques d'évolution temporelle et des exports PDF/CSV.
+    \item \textbf{Multi-délégués :} permettre la gestion de plusieurs délégués (par section, par promotion).
+    \item \textbf{Internationalisation :} supporter l'anglais et l'arabe en plus du français.
+    \item \textbf{Audit et logs :} tracer toutes les actions pour la transparence et la reddition de comptes.
+    \item \textbf{Tests automatisés :} implémenter une suite complète de tests unitaires et d'intégration avec JUnit 5 et Jest.
+\end{enumerate}
+
+\section{Conclusion}
+
+Le projet EniGov démontre qu'il est possible de concevoir et de développer une plateforme de gouvernance étudiante fonctionnelle, sécurisée et ergonomique dans un cadre universitaire. La plateforme répond aux besoins identifiés et offre une base solide pour de futures évolutions.
+
+Ce projet constitue une expérience formatrice majeure, nous préparant aux exigences du développement logiciel professionnel : gestion de projet, architecture technique, sécurité, et déploiement en production.

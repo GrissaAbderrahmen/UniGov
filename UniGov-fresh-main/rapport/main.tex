@@ -1,0 +1,148 @@
+\documentclass[a4paper,12pt,oneside]{report}
+
+% ==================== PACKAGES ====================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    urlcolor=blue!70!black,
+    citecolor=blue!70!black
+}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc}
+\usepackage{amsmath}
+\usepackage{setspace}
+\onehalfspacing
+
+% ==================== STYLE LISTINGS ====================
+\lstdefinestyle{javastyle}{
+    language=Java,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue}\bfseries,
+    stringstyle=\color{red!70!black},
+    commentstyle=\color{green!50!black}\itshape,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    breaklines=true,
+    tabsize=2,
+    showstringspaces=false
+}
+\lstdefinestyle{sqlstyle}{
+    language=SQL,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue}\bfseries,
+    frame=single,
+    breaklines=true,
+    tabsize=2
+}
+\lstdefinestyle{jsonstyle}{
+    basicstyle=\ttfamily\small,
+    stringstyle=\color{red!70!black},
+    frame=single,
+    breaklines=true,
+    tabsize=2
+}
+
+% ==================== EN-TETE / PIED ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\leftmark}
+\fancyhead[R]{EniGov}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ==================== TITRE CHAPITRES ====================
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{blue!70!black}}
+  {\chaptertitlename\ \thechapter}{20pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-30pt}{20pt}
+
+% ==================== DOCUMENT ====================
+\begin{document}
+
+% ---- PAGE DE GARDE ----
+\begin{titlepage}
+\centering
+\vspace*{1cm}
+
+% Placeholder pour le logo de l'école
+\begin{figure}[H]
+\centering
+% \includegraphics[width=4cm]{images/logo_enicar.png}
+\fbox{\parbox{4cm}{\centering\vspace{1cm}\textbf{Logo ENICarthage}\\\texttt{logo\_enicar.png}\vspace{1cm}}}
+\end{figure}
+
+\vspace{0.5cm}
+{\Large \textbf{École Nationale d'Ingénieurs de Carthage}}\\[0.3cm]
+{\large Département Informatique}\\[1.5cm]
+
+\rule{\textwidth}{1.5pt}\\[0.5cm]
+{\Huge \textbf{Rapport de Projet}}\\[0.3cm]
+{\LARGE \textbf{EniGov --- Plateforme de Gouvernance Étudiante}}\\[0.5cm]
+\rule{\textwidth}{1.5pt}\\[2cm]
+
+{\large
+\begin{tabular}{ll}
+\textbf{Réalisé par :} & Mouhib Fahem \\
+                        & Iyed Hemdi \\[0.5cm]
+\textbf{Encadré par :} & \textit{[Nom de l'encadrant]} \\[0.5cm]
+\textbf{Année universitaire :} & 2025--2026 \\
+\end{tabular}
+}
+
+\vfill
+{\large Avril 2026}
+\end{titlepage}
+
+% ---- REMERCIEMENTS ----
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Nous tenons à exprimer notre profonde gratitude envers toutes les personnes qui ont contribué à la réalisation de ce projet.
+
+Nous remercions tout d'abord \textit{[Nom de l'encadrant]}, notre encadrant, pour ses conseils précieux, son suivi rigoureux et sa disponibilité tout au long de ce projet.
+
+Nous adressons également nos remerciements à l'ensemble du corps enseignant de l'École Nationale d'Ingénieurs de Carthage pour la qualité de la formation dispensée.
+
+Un remerciement tout particulier est adressé à Mademoiselle \textbf{Wiem Tamboura}, déléguée des étudiants de l'ENI Carthage, qui a agi en tant que cliente de ce projet. Ses retours précieux, son feedback constructif et sa collaboration active ont été essentiels pour adapter les fonctionnalités de la plateforme aux besoins concrets de la communauté estudiantine.
+
+Enfin, nous remercions nos camarades pour leurs retours constructifs lors des phases de test de la plateforme.
+
+% ---- TABLES ----
+\tableofcontents
+\listoffigures
+\listoftables
+
+% ---- CHAPITRES ----
+\input{chapitres/ch1_introduction}
+\input{chapitres/ch2_analyse_besoins}
+\input{chapitres/ch3_conception}
+\input{chapitres/ch4_realisation}
+\input{chapitres/ch5_tests}
+\input{chapitres/ch6_conclusion}
+
+% ---- ANNEXES ----
+\appendix
+\input{chapitres/annexe_api}
+
+\end{document}

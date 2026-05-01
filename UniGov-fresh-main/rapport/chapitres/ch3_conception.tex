@@ -1,0 +1,243 @@
+\chapter{Conception}
+
+\section{Introduction}
+
+Ce chapitre présente la conception technique de la plateforme EniGov. Nous détaillons l'architecture globale du système, le modèle de données, les diagrammes de classes et les diagrammes de séquence des principaux scénarios.
+
+\section{Architecture globale}
+
+La plateforme EniGov adopte une \textbf{architecture client-serveur} de type \textbf{SPA (Single Page Application)} avec une API RESTful. L'architecture suit le modèle en couches.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/architecture_globale.png}
+\caption{Architecture globale de la plateforme EniGov}
+\label{fig:archi-globale}
+\end{figure}
+
+\subsection{Architecture Backend (Spring Boot)}
+
+Le backend suit le pattern \textbf{MVC en couches} :
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Couche Controller :} réception des requêtes HTTP, validation, délégation au service.
+    \item \textbf{Couche Service :} logique métier, orchestration, règles de gestion.
+    \item \textbf{Couche Repository :} accès aux données via Spring Data JPA.
+    \item \textbf{Couche Entity :} modèle de données, mapping JPA/Hibernate.
+    \item \textbf{Couche Security :} filtrage JWT, configuration CORS, encodage BCrypt.
+    \item \textbf{Couche DTO :} objets de transfert (requêtes/réponses).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    layer/.style={rectangle, draw, rounded corners, minimum width=12cm, minimum height=1.2cm, font=\small\bfseries, text=white},
+    arr/.style={-{Stealth[length=3mm]}, thick}
+]
+    \node[layer, fill=blue!80!black] (ctrl) at (0,0) {Controller (REST API)};
+    \node[layer, fill=blue!60!black] (svc) at (0,-2) {Service (Logique Métier)};
+    \node[layer, fill=blue!40!black] (repo) at (0,-4) {Repository (Spring Data JPA)};
+    \node[layer, fill=green!50!black] (db) at (0,-6) {PostgreSQL (Base de données)};
+    
+    \node[layer, fill=red!60!black, minimum width=3.5cm] (sec) at (8,-1) {Security (JWT)};
+    \node[layer, fill=orange!70!black, minimum width=3.5cm] (dto) at (8,-3) {DTO};
+    \node[layer, fill=purple!60!black, minimum width=3.5cm] (entity) at (8,-5) {Entity (JPA)};
+    
+    \draw[arr] (ctrl) -- (svc);
+    \draw[arr] (svc) -- (repo);
+    \draw[arr] (repo) -- (db);
+    \draw[arr, dashed] (sec) -- (ctrl);
+    \draw[arr, dashed] (dto) -- (svc);
+    \draw[arr, dashed] (entity) -- (repo);
+\end{tikzpicture}
+\caption{Architecture en couches du backend}
+\label{fig:archi-backend}
+\end{figure}
+
+\subsection{Architecture Frontend (React)}
+
+Le frontend suit une organisation modulaire :
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Pages :} composants de haut niveau correspondant aux routes (15 pages)
+    \item \textbf{Components :} composants réutilisables (Header, Sidebar, Layout, Logo)
+    \item \textbf{Context :} gestion d'état globale (AuthContext, ThemeContext)
+    \item \textbf{Services :} client HTTP Axios centralisé
+    \item \textbf{Styles :} CSS global avec support du thème clair/sombre
+\end{itemize}
+
+\section{Diagramme de classes}
+
+\subsection{Diagramme de classes global}
+
+La figure~\ref{fig:class-global} présente le diagramme de classes complet du système.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/diagramme_classes.png}
+\caption{Diagramme de classes global}
+\label{fig:class-global}
+\end{figure}
+
+\subsection{Description des entités}
+
+\begin{table}[H]
+\centering
+\caption{Entités du système et leurs attributs principaux}
+\label{tab:entites}
+\small
+\begin{tabularx}{\textwidth}{|l|X|l|}
+\hline
+\textbf{Entité} & \textbf{Attributs principaux} & \textbf{Table} \\
+\hline
+\texttt{User} & id (UUID), username, email, password, role (ETUDIANT/DELEGUE), fullName, profilePhoto, emailVerified, verificationToken, resetToken, failedLoginAttempts, lockoutUntil & \texttt{users} \\
+\hline
+\texttt{Complaint} & id, title, description, isPublic, status (PENDING/IN\_PROGRESS/RESOLVED/REJECTED), studentId, studentName, delegateResponse, attachmentPath, upvotes (Set), downvotes (Set), createdAt & \texttt{complaints} \\
+\hline
+\texttt{Announcement} & id, title, content, attachmentPath, delegateId, delegateName, createdAt & \texttt{announcements} \\
+\hline
+\texttt{Poll} & id, question, options (List<PollOption>), deadline, active, creatorId, creatorName, createdAt & \texttt{polls} \\
+\hline
+\texttt{PollOption} & id, poll (FK), text, optionIndex, voterIds (Set) & \texttt{poll\_options} \\
+\hline
+\texttt{Decision} & id, title, content, sourceType (COMPLAINT/POLL), sourceId, createdAt & \texttt{decisions} \\
+\hline
+\texttt{Message} & id, senderId, senderName, recipientId, recipientName, content, isRead, timestamp & \texttt{messages} \\
+\hline
+\texttt{Event} & id, title, description, date, location, createdAt & \texttt{events} \\
+\hline
+\texttt{Regulation} & id, title, description, filePath, createdAt & \texttt{regulations} \\
+\hline
+\texttt{Notification} & id, userId, type (enum 6 types), message, referenceId, isRead, createdAt & \texttt{notifications} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Relations entre entités}
+
+\begin{itemize}[noitemsep]
+    \item \texttt{Poll} $\longleftrightarrow$ \texttt{PollOption} : relation \textbf{OneToMany} (un sondage contient plusieurs options). Suppression en cascade.
+    \item \texttt{PollOption} $\longleftrightarrow$ \texttt{poll\_option\_voters} : relation \textbf{ElementCollection} (chaque option stocke un ensemble d'IDs de votants).
+    \item \texttt{Complaint} $\longleftrightarrow$ \texttt{complaint\_upvotes} / \texttt{complaint\_downvotes} : relations \textbf{ElementCollection} pour les votes.
+    \item \texttt{Decision} $\rightarrow$ \texttt{Complaint} ou \texttt{Poll} : lien logique via \texttt{sourceType} + \texttt{sourceId} (pas de FK stricte).
+    \item \texttt{Notification} $\rightarrow$ \texttt{User} : lien via \texttt{userId} (pas de FK stricte pour la performance).
+\end{itemize}
+
+\section{Modèle de données (ERD)}
+
+La figure~\ref{fig:erd} présente le schéma entité-relation de la base de données PostgreSQL.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/erd_database.png}
+\caption{Diagramme Entité-Relation (ERD) de la base PostgreSQL}
+\label{fig:erd}
+\end{figure}
+
+Le schéma de la base de données comprend \textbf{13 tables} générées automatiquement par Hibernate (\texttt{ddl-auto=update}) :
+
+\begin{enumerate}[noitemsep]
+    \item \texttt{users} --- comptes utilisateurs
+    \item \texttt{complaints} --- réclamations
+    \item \texttt{complaint\_upvotes} --- votes positifs sur les réclamations
+    \item \texttt{complaint\_downvotes} --- votes négatifs sur les réclamations
+    \item \texttt{announcements} --- annonces
+    \item \texttt{polls} --- sondages
+    \item \texttt{poll\_options} --- options de sondage
+    \item \texttt{poll\_option\_voters} --- votants par option
+    \item \texttt{decisions} --- décisions
+    \item \texttt{messages} --- messages
+    \item \texttt{events} --- événements
+    \item \texttt{regulations} --- règlements et documents
+    \item \texttt{notifications} --- notifications
+\end{enumerate}
+
+\section{Diagrammes de séquence}
+
+\subsection{Séquence --- Inscription d'un étudiant}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/seq_inscription.png}
+\caption{Diagramme de séquence --- Inscription d'un étudiant}
+\label{fig:seq-signup}
+\end{figure}
+
+\textbf{Description du scénario :}
+\begin{enumerate}[noitemsep]
+    \item L'étudiant remplit le formulaire d'inscription (nom, email, mot de passe).
+    \item Le frontend envoie une requête \texttt{POST /api/auth/signup}.
+    \item Le backend valide le domaine email (\texttt{@enicar.ucar.tn}), la force du mot de passe et l'unicité.
+    \item Le backend crée l'utilisateur avec \texttt{emailVerified = false} et un \texttt{verificationToken} UUID.
+    \item Un email de vérification est envoyé via Brevo SMTP.
+    \item L'étudiant clique sur le lien → \texttt{GET /api/auth/verify?token=xxx}.
+    \item Le backend active le compte (\texttt{emailVerified = true}).
+\end{enumerate}
+
+\subsection{Séquence --- Connexion (Login)}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/seq_login.png}
+\caption{Diagramme de séquence --- Connexion}
+\label{fig:seq-login}
+\end{figure}
+
+\textbf{Description du scénario :}
+\begin{enumerate}[noitemsep]
+    \item L'utilisateur saisit email et mot de passe.
+    \item Le backend vérifie le verrouillage du compte (lockout).
+    \item Le backend authentifie via \texttt{AuthenticationManager} + BCrypt.
+    \item En cas d'échec : incrémentation de \texttt{failedLoginAttempts}, verrouillage après 5 tentatives.
+    \item En cas de succès : vérification de \texttt{emailVerified}, génération du token JWT, réinitialisation du compteur.
+\end{enumerate}
+
+\subsection{Séquence --- Création d'une réclamation publique}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/seq_reclamation.png}
+\caption{Diagramme de séquence --- Création d'une réclamation}
+\label{fig:seq-complaint}
+\end{figure}
+
+\subsection{Séquence --- Vote sur un sondage}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/seq_vote_sondage.png}
+\caption{Diagramme de séquence --- Vote sur un sondage}
+\label{fig:seq-vote}
+\end{figure}
+
+\subsection{Séquence --- Envoi d'un message}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/seq_messagerie.png}
+\caption{Diagramme de séquence --- Envoi d'un message}
+\label{fig:seq-message}
+\end{figure}
+
+\section{Diagramme de déploiement}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node/.style={rectangle, draw, rounded corners=5pt, minimum width=4cm, minimum height=2cm, align=center, font=\small},
+    arr/.style={-{Stealth[length=3mm]}, thick}
+]
+    \node[node, fill=blue!15] (client) at (0,0) {\textbf{Client}\\ Navigateur Web\\ (React SPA)};
+    \node[node, fill=green!15] (vercel) at (6,0) {\textbf{Vercel}\\ Frontend Hosting\\ (Production)};
+    \node[node, fill=orange!15] (railway) at (6,-3.5) {\textbf{Railway}\\ Backend Spring Boot\\ (Port 8081)};
+    \node[node, fill=purple!15] (pg) at (12,-3.5) {\textbf{PostgreSQL}\\ Base de données\\ (Port 5432)};
+    \node[node, fill=red!15] (brevo) at (0,-3.5) {\textbf{Brevo SMTP}\\ Service Email\\ (Port 587)};
+    
+    \draw[arr] (client) -- node[above]{\scriptsize HTTPS} (vercel);
+    \draw[arr] (vercel) -- node[right]{\scriptsize REST API} (railway);
+    \draw[arr] (railway) -- node[above]{\scriptsize JDBC} (pg);
+    \draw[arr] (railway) -- node[above]{\scriptsize SMTP} (brevo);
+\end{tikzpicture}
+\caption{Diagramme de déploiement}
+\label{fig:deploiement}
+\end{figure}

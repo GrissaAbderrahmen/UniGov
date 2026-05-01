@@ -1,0 +1,350 @@
+\chapter{Réalisation}
+
+\section{Introduction}
+
+Ce chapitre détaille la phase de réalisation de la plateforme EniGov. Nous présentons l'environnement de développement, les technologies utilisées, la structure du code et les captures d'écran des principales fonctionnalités.
+
+\section{Environnement de développement}
+
+\begin{table}[H]
+\centering
+\caption{Environnement de développement}
+\label{tab:env-dev}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Outil} & \textbf{Version / Description} \\
+\hline
+Système d'exploitation & Windows 10/11 \\
+\hline
+IDE Backend & IntelliJ IDEA / VS Code \\
+\hline
+IDE Frontend & VS Code \\
+\hline
+JDK & Java 17 (OpenJDK) \\
+\hline
+Node.js & v18+ \\
+\hline
+Gestionnaire de paquets & Maven (backend), npm (frontend) \\
+\hline
+SGBD & PostgreSQL 18 \\
+\hline
+Navigateur & Chrome / Firefox (DevTools) \\
+\hline
+Contrôle de version & Git + GitHub \\
+\hline
+Déploiement & Railway (backend) + Vercel (frontend) \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Stack technique}
+
+\subsection{Technologies Backend}
+
+\begin{table}[H]
+\centering
+\caption{Stack technique --- Backend}
+\label{tab:stack-backend}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Technologie} & \textbf{Version} & \textbf{Rôle} \\
+\hline
+Java & 17 & Langage de programmation principal \\
+\hline
+Spring Boot & 3.2.2 & Framework applicatif (auto-configuration, serveur embarqué) \\
+\hline
+Spring Security & 6.x & Authentification et autorisation \\
+\hline
+Spring Data JPA & 3.x & Couche d'accès aux données (abstraction des requêtes SQL) \\
+\hline
+Hibernate & 6.4.1 & ORM --- mapping objet-relationnel \\
+\hline
+PostgreSQL Driver & 42.6.0 & Pilote JDBC pour PostgreSQL \\
+\hline
+JJWT & 0.11.5 & Génération et validation des tokens JWT \\
+\hline
+Spring Mail & 3.x & Envoi d'emails (intégration Brevo SMTP) \\
+\hline
+SpringDoc OpenAPI & 2.3.0 & Documentation API automatique (Swagger UI) \\
+\hline
+Spring WebSocket & 3.x & Communication temps réel \\
+\hline
+Spring Dotenv & 4.0.0 & Chargement des variables d'environnement depuis \texttt{.env} \\
+\hline
+Maven & 3.9+ & Build et gestion des dépendances \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Technologies Frontend}
+
+\begin{table}[H]
+\centering
+\caption{Stack technique --- Frontend}
+\label{tab:stack-frontend}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Technologie} & \textbf{Version} & \textbf{Rôle} \\
+\hline
+React & 18 & Bibliothèque UI (composants, état, rendu) \\
+\hline
+Vite & 5.4 & Build tool rapide (HMR, bundling) \\
+\hline
+React Router & v6 & Routage SPA (navigation côté client) \\
+\hline
+Tailwind CSS & 3.4 & Framework CSS utilitaire \\
+\hline
+Axios & 1.x & Client HTTP pour les appels API \\
+\hline
+Framer Motion & 11.x & Bibliothèque d'animations \\
+\hline
+Recharts & 2.x & Graphiques et visualisations (dashboard) \\
+\hline
+Lucide React & 0.x & Bibliothèque d'icônes SVG \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Structure du projet}
+
+\subsection{Structure Backend}
+
+\begin{lstlisting}[basicstyle=\ttfamily\small, frame=single, breaklines=true]
+backend/
+  src/main/java/com/unigov/
+    UniGovApplication.java       # Point d'entree
+    DataInitializer.java         # Creation du compte delegue
+    controller/                  # 11 controllers REST
+      AuthController.java        # Inscription, login, verification
+      ComplaintController.java   # CRUD reclamations + votes
+      AnnouncementController.java
+      PollController.java        # Sondages + vote
+      DecisionController.java
+      MessageController.java
+      EventController.java
+      RegulationController.java
+      NotificationController.java
+      StatsController.java       # Statistiques dashboard
+      UserController.java        # Profil, photo, mot de passe
+    entity/                      # 12 entites JPA
+    dto/                         # 9 classes DTO
+    repository/                  # 9 repositories
+    service/                     # 10 services metier
+    security/                    # 5 classes (JWT, config)
+    config/                      # 3 configs (Swagger, WS, MVC)
+    exception/                   # Gestion globale erreurs
+\end{lstlisting}
+
+\subsection{Structure Frontend}
+
+\begin{lstlisting}[basicstyle=\ttfamily\small, frame=single, breaklines=true]
+frontend/
+  src/
+    App.jsx                # Routes et navigation
+    main.jsx               # Point d'entree React
+    pages/                 # 15 pages
+      LoginPage.jsx
+      RegisterPage.jsx
+      VerifyEmailPage.jsx
+      ForgotPasswordPage.jsx
+      ResetPasswordPage.jsx
+      StudentHomePage.jsx
+      DelegateDashboard.jsx
+      ComplaintsPage.jsx
+      AnnouncementsPage.jsx
+      PollsPage.jsx
+      DecisionsPage.jsx
+      MessagingPage.jsx
+      EventsPage.jsx
+      RegulationsPage.jsx
+      SettingsPage.jsx
+    components/            # Composants reutilisables
+      Header.jsx           # Barre superieure + notifications
+      Sidebar.jsx          # Menu lateral
+      DashboardLayout.jsx  # Layout avec sidebar
+      Logo.jsx
+    context/               # Etat global React
+      AuthContext.jsx       # Authentification (user, token)
+      ThemeContext.jsx      # Theme clair/sombre
+    services/              # Client API
+    styles/                # CSS global
+\end{lstlisting}
+
+\section{Implémentation des modules}
+
+\subsection{Authentification et sécurité}
+
+Le système d'authentification repose sur \textbf{JWT (JSON Web Token)} avec les mécanismes suivants :
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Inscription :} validation du domaine email, hashage BCrypt du mot de passe, envoi d'un email de vérification.
+    \item \textbf{Connexion :} authentification via \texttt{AuthenticationManager}, vérification email, verrouillage après 5 échecs.
+    \item \textbf{Filtre JWT :} \texttt{AuthTokenFilter} intercepte chaque requête, extrait et valide le token, charge l'utilisateur.
+    \item \textbf{CORS :} origines autorisées configurées via variable d'environnement.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{images/capture_login.png}
+\caption{Page de connexion}
+\label{fig:cap-login}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{images/capture_register.png}
+\caption{Page d'inscription}
+\label{fig:cap-register}
+\end{figure}
+
+\subsection{Tableau de bord délégué}
+
+Le dashboard du délégué affiche les statistiques agrégées via l'endpoint \texttt{GET /api/stats}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_dashboard_delegue.png}
+\caption{Tableau de bord du délégué}
+\label{fig:cap-dashboard}
+\end{figure}
+
+\subsection{Tableau de bord étudiant}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_dashboard_etudiant.png}
+\caption{Page d'accueil de l'étudiant}
+\label{fig:cap-student-home}
+\end{figure}
+
+\subsection{Module Réclamations}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_reclamations.png}
+\caption{Page des réclamations (vue étudiant)}
+\label{fig:cap-complaints}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_reclamations_delegue.png}
+\caption{Gestion des réclamations (vue délégué)}
+\label{fig:cap-complaints-delegate}
+\end{figure}
+
+\subsection{Module Annonces}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_annonces.png}
+\caption{Page des annonces}
+\label{fig:cap-announcements}
+\end{figure}
+
+\subsection{Module Sondages}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_sondages.png}
+\caption{Page des sondages (vue étudiant avec résultats)}
+\label{fig:cap-polls}
+\end{figure}
+
+\subsection{Module Décisions}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_decisions.png}
+\caption{Page des décisions}
+\label{fig:cap-decisions}
+\end{figure}
+
+\subsection{Module Messagerie}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_messagerie.png}
+\caption{Interface de messagerie}
+\label{fig:cap-messaging}
+\end{figure}
+
+\subsection{Module Événements}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_evenements.png}
+\caption{Page des événements}
+\label{fig:cap-events}
+\end{figure}
+
+\subsection{Module Règlements et documents}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_reglements.png}
+\caption{Page des règlements et documents}
+\label{fig:cap-regulations}
+\end{figure}
+
+\subsection{Notifications}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{images/capture_notifications.png}
+\caption{Dropdown des notifications}
+\label{fig:cap-notifications}
+\end{figure}
+
+\subsection{Profil et paramètres}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_parametres.png}
+\caption{Page des paramètres (profil, photo, mot de passe, thème)}
+\label{fig:cap-settings}
+\end{figure}
+
+\section{Configuration et déploiement}
+
+\subsection{Variables d'environnement --- Backend}
+
+\begin{lstlisting}[frame=single, basicstyle=\ttfamily\small, breaklines=true]
+# PostgreSQL
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/enigov
+SPRING_DATASOURCE_USERNAME=postgres
+SPRING_DATASOURCE_PASSWORD=***
+
+# JWT
+JWT_SECRET=<cle secrete min 32 caracteres>
+JWT_EXPIRATION=86400000
+
+# CORS
+ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174
+
+# Server
+PORT=8081
+
+# Email (Brevo SMTP)
+SMTP_USERNAME=<email brevo>
+SMTP_PASSWORD=<cle smtp brevo>
+FROM_EMAIL=<email expediteur>
+FRONTEND_URL=http://localhost:5174
+\end{lstlisting}
+
+\subsection{Variables d'environnement --- Frontend}
+
+\begin{lstlisting}[frame=single, basicstyle=\ttfamily\small]
+VITE_API_URL=http://localhost:8081/api
+\end{lstlisting}
+
+\subsection{Documentation API --- Swagger}
+
+La documentation interactive de l'API est générée automatiquement par \textbf{SpringDoc OpenAPI} et accessible à l'adresse \texttt{http://localhost:8081/swagger-ui.html}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/capture_swagger.png}
+\caption{Documentation API Swagger}
+\label{fig:cap-swagger}
+\end{figure}

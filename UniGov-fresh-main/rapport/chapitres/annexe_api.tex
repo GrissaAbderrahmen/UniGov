@@ -1,0 +1,198 @@
+\chapter{Référence API complète}
+
+Ce tableau récapitule l'ensemble des endpoints REST de l'API EniGov.
+
+\section{Authentification}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+\endhead
+POST & \texttt{/api/auth/signup} & Inscription étudiant & Public \\
+\hline
+POST & \texttt{/api/auth/signin} & Connexion (retourne JWT) & Public \\
+\hline
+GET & \texttt{/api/auth/verify} & Vérification email (param: token) & Public \\
+\hline
+POST & \texttt{/api/auth/resend-verification} & Renvoyer email de vérification & Public \\
+\hline
+POST & \texttt{/api/auth/forgot-password} & Demander reset mot de passe & Public \\
+\hline
+POST & \texttt{/api/auth/reset-password} & Réinitialiser mot de passe & Public \\
+\hline
+\end{longtable}
+
+\section{Utilisateurs}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+GET & \texttt{/api/users/me} & Profil utilisateur connecté & Auth \\
+\hline
+PUT & \texttt{/api/users/profile} & Modifier profil (fullName) & Auth \\
+\hline
+POST & \texttt{/api/users/photo} & Upload photo de profil & Auth \\
+\hline
+PUT & \texttt{/api/users/password} & Changer mot de passe & Auth \\
+\hline
+\end{longtable}
+
+\section{Réclamations}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+POST & \texttt{/api/complaints} & Créer (multipart/form-data) & Étudiant \\
+\hline
+GET & \texttt{/api/complaints/my} & Mes réclamations & Étudiant \\
+\hline
+GET & \texttt{/api/complaints/public} & Réclamations publiques & Auth \\
+\hline
+GET & \texttt{/api/complaints} & Toutes les réclamations & Délégué \\
+\hline
+GET & \texttt{/api/complaints/\{id\}} & Détail d'une réclamation & Auth \\
+\hline
+PUT & \texttt{/api/complaints/\{id\}/status} & Changer statut + réponse & Délégué \\
+\hline
+POST & \texttt{/api/complaints/\{id\}/upvote} & Vote positif (toggle) & Auth \\
+\hline
+POST & \texttt{/api/complaints/\{id\}/downvote} & Vote négatif (toggle) & Auth \\
+\hline
+DELETE & \texttt{/api/complaints/\{id\}} & Supprimer & Délégué \\
+\hline
+\end{longtable}
+
+\section{Annonces}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+POST & \texttt{/api/announcements} & Créer (multipart) & Délégué \\
+\hline
+GET & \texttt{/api/announcements} & Lister & Auth \\
+\hline
+GET & \texttt{/api/announcements/\{id\}} & Détail & Auth \\
+\hline
+DELETE & \texttt{/api/announcements/\{id\}} & Supprimer & Délégué \\
+\hline
+\end{longtable}
+
+\section{Sondages}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+POST & \texttt{/api/polls} & Créer sondage (JSON) & Délégué \\
+\hline
+GET & \texttt{/api/polls} & Lister sondages & Auth \\
+\hline
+GET & \texttt{/api/polls/\{id\}} & Détail & Auth \\
+\hline
+POST & \texttt{/api/polls/\{id\}/vote} & Voter (optionIndex) & Étudiant \\
+\hline
+PUT & \texttt{/api/polls/\{id\}/close} & Clôturer & Délégué \\
+\hline
+DELETE & \texttt{/api/polls/\{id\}} & Supprimer & Délégué \\
+\hline
+\end{longtable}
+
+\section{Décisions}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+POST & \texttt{/api/decisions} & Créer (liée à source) & Délégué \\
+\hline
+GET & \texttt{/api/decisions} & Lister & Auth \\
+\hline
+GET & \texttt{/api/decisions/\{id\}} & Détail & Auth \\
+\hline
+DELETE & \texttt{/api/decisions/\{id\}} & Supprimer & Délégué \\
+\hline
+\end{longtable}
+
+\section{Messagerie}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+POST & \texttt{/api/messages} & Envoyer message & Auth \\
+\hline
+GET & \texttt{/api/messages/conversations} & Liste conversations & Auth \\
+\hline
+GET & \texttt{/api/messages/history/\{userId\}} & Historique conversation & Auth \\
+\hline
+GET & \texttt{/api/messages/contacts} & Contacts disponibles & Auth \\
+\hline
+\end{longtable}
+
+\section{Événements}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+POST & \texttt{/api/events} & Créer événement & Délégué \\
+\hline
+GET & \texttt{/api/events} & Lister tous & Auth \\
+\hline
+GET & \texttt{/api/events/upcoming} & À venir uniquement & Auth \\
+\hline
+GET & \texttt{/api/events/\{id\}} & Détail & Auth \\
+\hline
+DELETE & \texttt{/api/events/\{id\}} & Supprimer & Délégué \\
+\hline
+\end{longtable}
+
+\section{Règlements et documents}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+POST & \texttt{/api/regulations} & Upload PDF (multipart) & Délégué \\
+\hline
+GET & \texttt{/api/regulations} & Lister & Auth \\
+\hline
+GET & \texttt{/api/regulations/\{id\}} & Détail & Auth \\
+\hline
+DELETE & \texttt{/api/regulations/\{id\}} & Supprimer & Délégué \\
+\hline
+\end{longtable}
+
+\section{Notifications}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+GET & \texttt{/api/notifications} & Mes notifications (max 50) & Auth \\
+\hline
+GET & \texttt{/api/notifications/unread-count} & Nombre non lues & Auth \\
+\hline
+PUT & \texttt{/api/notifications/\{id\}/read} & Marquer comme lue & Auth \\
+\hline
+PUT & \texttt{/api/notifications/read-all} & Tout marquer lu & Auth \\
+\hline
+\end{longtable}
+
+\section{Statistiques}
+
+\begin{longtable}{|l|l|p{5cm}|l|}
+\hline
+\textbf{Méthode} & \textbf{Route} & \textbf{Description} & \textbf{Accès} \\
+\hline
+GET & \texttt{/api/stats} & Données agrégées dashboard & Délégué \\
+\hline
+\end{longtable}
